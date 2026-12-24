@@ -19,10 +19,13 @@ export const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b 
 // Ground height: the museum sits on a rise and the meadow falls away into the sledding bowl.
 export function height(x, z) {
   const r = Math.hypot((x + 122) / 62, (z - 52) / 66);
-  let h = -5 * (1 - ss(0.12, 1.05, r));
+  let h = -11.5 * (1 - ss(0.12, 1.05, r)); // the meadow bowl: a 13 m drop from the back gate
   h += 2.6 * Math.exp(-((x + 95) ** 2 / 800 + (z + 30) ** 2 / 600));
-  h += 1.3 * ss(35, 60, -x) * (1 - ss(66, 100, -x)) * (1 - ss(30, 70, Math.abs(z)));
+  h += 1.3 * ss(35, 60, -x) * (1 - ss(64, 88, -x)) * (1 - ss(30, 70, Math.abs(z)));
   h -= 0.55 * ss(9, 22, x);
+  // the patio and pool sit a metre above the street; the garden and junipers lie 6 ft (1.83 m) below them, at the foot of a grassy knoll
+  const low = (1 - ss(-8.3, -2.6, z)) * (1 - ss(31, 38, -x));
+  h += ((1 - low) * ss(-4.4, 2.5, -x) - low * .83 * ss(3, 14, -x)) * (1 - ss(34, 60, -x)) * (1 - ss(13, 17, z)) * (1 - ss(17, 22, -z));
   const wild = ss(66, 90, -x) * ss(6, 20, Math.abs(x + 217));
   h += wild * 0.28 * (Math.sin(x * 0.11 + z * 0.05) + Math.sin(z * 0.13 - x * 0.04));
   return h;
@@ -47,14 +50,15 @@ export const GARDEN = {
 // Guided walk. look = where to gaze from that point; none means straight ahead.
 export const ROUTE = [
   { p: [29, 1], look: [6, 3.0, 0.5] },
-  { p: [23, -1.5], look: [6, 3.2, 0], name: '7000 West Shore Drive' },
-  { p: [16, -7], look: [6, 3.4, -1] },
-  { p: [10.5, -11.4], look: [2, 2.2, -11.8] },
-  { p: [3, -12.2] },
-  { p: [-7, -11.8], look: [-20, 1.2, -3] },
-  { p: [-13.5, -7.5], look: [-28, 1.4, 1], name: 'The backyard' },
-  { p: [-19, -6.2], look: [-32, 1.4, 4] },
-  { p: [-30, -5.8], look: [-41, 1.6, 6], name: 'The snowed-in pool' },
+  { p: [23.4, -3.8], look: [6, 3.2, 0], name: '7000 West Shore Drive' },
+  { p: [16.5, -6], look: [6, 3.4, -1] },
+  { p: [10.5, -10], look: [2, 2.2, -10.7] },
+  { p: [3, -10.55] },
+  { p: [-6.4, -10.4], look: [-24, 1.8, -10.4] },
+  { p: [-13.5, -9.4], look: [-25, 1.6, -10.4], name: 'The garden and junipers' },
+  { p: [-19, -7.4], look: [-27, 1.6, -10] },
+  { p: [-23.5, -5.4], look: [-26, 1.2, 1.5], name: 'Up the knoll' },
+  { p: [-30.5, -3.2], look: [-41, 1.8, 6], name: 'The snowed-in pool' },
   { p: [-44, -2.5], look: [-56, 2, -4] },
   { p: [-55, 4.2], look: [-66, 2.6, 6] },
   { p: [-64, 6], name: 'Into the park' },
@@ -171,6 +175,8 @@ export const HOUSES = [ // neighbours: x, z, facing (radians, 0 = faces east), l
 ];
 
 // Tree stands read off the aerial: centre px, py, spread rx, ry, count, share that are evergreens
+// 7000 West Shore Drive's lot lines. North and south from the landscape plan; the back line from the aerial.
+export const LOT = { n: -12.4, s: 11.6, front: 21.6, rear: -62 };
 export const STANDS = [
   [235, 170, 22, 40, 6, .8], [270, 255, 32, 22, 7, .9], [325, 235, 22, 45, 8, .9], [380, 320, 42, 48, 14, .95],
   [415, 270, 28, 22, 4, .8], [385, 470, 46, 42, 13, .85], [300, 415, 20, 14, 3, 0], [340, 440, 22, 20, 3, .1],

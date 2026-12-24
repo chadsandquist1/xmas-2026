@@ -59,14 +59,14 @@ class Geo {
 
 // Unit-height evergreen. shape: 'fir' or 'column' (the arborvitae hedges)
 export const firProfile = t => (1 - t) ** .86 * (1 - .16 * Math.exp(-t * 14)) + .022;
-export const columnProfile = t => Math.min(1, .7 + t * 2) * Math.sqrt(Math.max(0, 1 - Math.max(0, t - .35) / .67));
-function evergreen(seed, shape, low) {
+export const columnProfile = t => Math.min(1, .78 + t * 1.6) * (1 - Math.max(0, (t - .12) / .89) ** 1.75);
+function evergreen(seed, shape, low, tiny) {
   const r = rng(seed), G = new Geo(), column = shape === 'column';
-  const N = column ? (low ? 70 : 230) : (low ? 84 : 290), along = low ? 1 : 3, big = low ? 1.55 : 1;
+  const N = column ? (tiny ? 40 : low ? 84 : 380) : (tiny ? 40 : low ? 96 : 400), along = low ? 1 : 3, big = tiny ? 2.3 : low ? 1.5 : .92;
   for (let b = 0; b < N; b++) {
     // boughs spiral up the trunk, thinning toward the tip
     const u = (b + .5) / N, t = column ? u : 1 - (1 - u) ** .78, prof = column ? columnProfile(t) : firProfile(t);
-    const y = (column ? -.035 : .075) + t * .885 + (r() - .5) * .02, a = b * 2.39996 + (r() - .5) * .5;
+    const y = (column ? -.03 : .075) + t * (column ? .975 : .885) + (r() - .5) * .02, a = b * 2.39996 + (r() - .5) * .5;
     const len = column ? .135 * prof * (.85 + r() * .25) + .012 : .235 * prof * (.74 + r() * .36) + .012, wid = (column ? .075 : Math.max(.034, len * .62)) * big;
     const ca = Math.cos(a), sa = Math.sin(a), rise = column ? .45 : -.16 + .62 * t ** 2 + (r() - .5) * .16, roll = (r() - .5) * .5, ids = [];
     for (let i = 0; i <= along; i++) {
@@ -137,8 +137,8 @@ const M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), S = new 
 
 export class Forest {
   // trees: {x, z, h, kind: 'fir'|'column'|'bare', yaw, tint, wide}
-  constructor(scene, trees, nearDist) {
-    this.near = nearDist;
+  constructor(scene, trees, nearDist, midDist) {
+    this.near = nearDist; this.mid = midDist;
     const foliage = (map, spill) => cleanEdges(lit(new T.MeshLambertMaterial({ map, alphaTest: .3, side: T.DoubleSide, vertexColors: true }), { spill }));
     const bough = foliage(boughTexture(), 1.5), twig = foliage(twigTexture(), .9);
     const bark = lit(new T.MeshLambertMaterial({ color: 0x4a4541, vertexColors: true }), { spill: .95, snowTop: .42 });
@@ -153,28 +153,28 @@ export class Forest {
         m.setColorAt(0, new T.Color(1, 1, 1)); scene.add(m); return m;
       });
       for (const t of list) {
-        t.y = height(t.x, t.z) - .12;
+        t.y = height(t.x, t.z) + (t.lift ?? -.12);
         t.matrix = new T.Matrix4().compose(V.set(t.x, t.y, t.z), Q.setFromAxisAngle(Y, t.yaw), S.set(t.h * t.wide, t.h, t.h * t.wide));
         t.sphere = new T.Sphere(new T.Vector3(t.x, t.y + t.h * .5, t.z), t.h * .62);
       }
-      this.sets.push({ list, lods: [mk(0), mk(1)] });
+      this.sets.push({ list, lods: parts.map((_, i) => mk(i)) });
     };
     for (let v = 0; v < 3; v++) {
       trees.forEach((t, i) => { if (t.variant === undefined) t.variant = i % 3; });
-      add('fir', v, [[[evergreen(100 + v, 'fir', false), bough]], [[evergreen(100 + v, 'fir', true), bough]]]);
+      add('fir', v, [[[evergreen(100 + v, 'fir', false), bough]], [[evergreen(100 + v, 'fir', true), bough]], [[evergreen(100 + v, 'fir', true, true), bough]]]);
       const hi = hardwood(41 + v * 13, false), lo = hardwood(41 + v * 13, true);
       this.anchors[v] = hi.anchors;
       add('bare', v, [[[hi.wood, bark], [hi.twigs, twig]], [[lo.wood, bark], [lo.twigs, twig]]]);
-      add('column', v, [[[evergreen(200 + v, 'column', false), bough]], [[evergreen(200 + v, 'column', true), bough]]]);
+      add('column', v, [[[evergreen(200 + v, 'column', false), bough]], [[evergreen(200 + v, 'column', true), bough]], [[evergreen(200 + v, 'column', true, true), bough]]]);
     }
     this.frustum = new T.Frustum();
     this.showAll();
   }
   fill(test) {
     for (const { list, lods } of this.sets) {
-      const n = [0, 0];
+      const n = lods.map(() => 0);
       for (const t of list) {
-        const lod = test(t);
+        const lod = Math.min(test(t), lods.length - 1);
         if (lod < 0) continue;
         for (const m of lods[lod]) { m.setMatrixAt(n[lod], t.matrix); m.setColorAt(n[lod], t.tint); }
         n[lod]++;
@@ -185,7 +185,7 @@ export class Forest {
   showAll() { this.fill(() => 1); } // used once, while the moon shadows are drawn
   update(cam) {
     this.frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const p = cam.position, n2 = this.near ** 2;
-    this.fill(t => this.frustum.intersectsSphere(t.sphere) ? ((t.x - p.x) ** 2 + (t.z - p.z) ** 2 < n2 ? 0 : 1) : -1);
+    const p = cam.position, n2 = this.near ** 2, m2 = this.mid ** 2;
+    this.fill(t => this.frustum.intersectsSphere(t.sphere) ? ((t.x - p.x) ** 2 + (t.z - p.z) ** 2 < n2 ? 0 : (t.x - p.x) ** 2 + (t.z - p.z) ** 2 < m2 ? 1 : 2) : -1);
   }
 }

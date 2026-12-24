@@ -162,6 +162,20 @@ export function buildMaterials() {
     }
     speckle(g, w, h, 500, ['rgba(120,120,118,.12)', 'rgba(255,255,255,.2)'], r, 4);
   }), { repeat: true });
+  // coursed stone in mixed blocks; one repeat = 1.6 m
+  const stone = tex(canvas(512, 512, (g, w, h) => {
+    g.fillStyle = '#8d8a85'; g.fillRect(0, 0, w, h);
+    const rows = [58, 40, 70, 46, 62, 38, 72, 54, 72]; let y = 0;
+    for (const bh of rows) {
+      const cuts = [0]; while (cuts.at(-1) < w - 150) cuts.push(cuts.at(-1) + 60 + r() * 85); cuts.push(w);
+      const off = r() * w;
+      for (let i = 0; i < cuts.length - 1; i++) { const v = 178 + r() * 70, t = r() * 14, bw = cuts[i + 1] - cuts[i]; for (const q of [0, -w]) { const x = cuts[i] + off + q;
+        g.fillStyle = `rgb(${v | 0},${v - t * .5 | 0},${v - t * 1.5 | 0})`; g.beginPath(); g.roundRect(x + 2.5, y + 2.5, bw - 5, bh - 5, 6); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 7, y + 3, bw - 14, 3); g.fillStyle = 'rgba(40,38,36,.3)'; g.fillRect(x + 7, y + bh - 7, bw - 14, 4); } }
+      y += bh;
+    }
+    speckle(g, w, h, 2600, ['rgba(70,68,64,.13)', 'rgba(255,255,255,.16)'], r, 6);
+  }), { repeat: true });
   const siding = tex(canvas(64, 256, (g, w, h) => {
     for (let i = 0; i < 8; i++) { const k = g.createLinearGradient(0, i * 32, 0, i * 32 + 32); k.addColorStop(0, '#fff'); k.addColorStop(.86, '#e2e2e2'); k.addColorStop(.9, '#777'); k.addColorStop(1, '#999'); g.fillStyle = k; g.fillRect(0, i * 32, w, 32); }
   }), { repeat: true });
@@ -183,7 +197,7 @@ export function buildMaterials() {
   return {
     solid: std({}), frosted: std({}, { snowTop: .35 }),
     snow: std({ roughness: .95, vertexColors: true }),
-    brick: std({ map: brick }), siding: std({ map: siding }), shingle: std({ map: shingle }),
+    brick: std({ map: brick }), stone: std({ map: stone }), siding: std({ map: siding }), shingle: std({ map: shingle }),
     wood: std({ map: wood }, { snowTop: .3 }), wicker: std({ map: wicker }),
     concrete: std({ map: concrete }, { spill: 1.1 }), pavers: std({ map: pavers }, { spill: 1.1 }),
     glow: new T.MeshBasicMaterial({ vertexColors: true }),

@@ -1,10 +1,11 @@
 import * as T from '../vendor/three.min.js';
-import { WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
+import { LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
 import { canvas, tex, groundMask, glowMap, lit, shared, buildMaterials } from './materials.js';
 import { Forest } from './trees.js';
 import { Lights, PALETTES, SPILL, dressTree } from './lights.js';
 import { Kit, buildHome, buildHood, buildPark, buildGarden, buildWalks } from './buildings.js';
 import { LAB_TREES, LAB, buildLabyrinth } from './labyrinth.js';
+import { FOUNTAIN_FIRS } from './fountain.js';
 import { Sound } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -63,37 +64,69 @@ function plantTrees() {
     for (const [w, ...p] of PATHS) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], l = (bx - ax) ** 2 + (bz - az) ** 2, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, 0, 1); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < w / 2 + m * .6) return false; }
     if (onConcrete(x, z, m * .7)) return false;
     for (const d of DOGS) if (Math.hypot(d.at[0] - x, d.at[1] - z) < m + 1.4) return false;
+    // keep the view of the great tree open all the way down the hill
+    for (const [ax, az] of [[-66, 6.5], [-84, 13], [-96, 27]]) { const bx = -125, bz = 46, l = (bx - ax) ** 2 + (bz - az) ** 2, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, 0, 1); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < 5.5 + m) return false; }
     return Math.abs(z + 66) > 9 && x < 40;
   };
+  const crowdedBy = (list, x, z, m) => list.some(t => Math.hypot(t.x - x, t.z - z) < m);
   const put = (x, z, h, kind, o = {}) => {
     const wide = kind === 'fir' ? .86 + r() * .3 : 1, v = .8 + r() * .35;
     trees.push({ x, z, h, kind, yaw: r() * 6.28, wide, tint: tint.clone().setRGB(v * (.9 + r() * .1), v, v * (.92 + r() * .25)), lights: kind === 'bare' ? (r() < .72 ? 'warm' : pick()) : pick(), ...o });
   };
-  put(-125, 46, 17.5, 'fir', { lights: 'gold', dense: true, star: true, wide: 1.05 });
-  for (const [px, py, h, k] of SOLO) { const [x, z] = P(px, py); put(x, z, h, k === 'c' ? 'fir' : 'bare', { lights: 'warm' }); }
+  put(-125, 46, 25, 'fir', { lights: 'gold', dense: true, star: true, wide: .76 });
+  for (const [px, py, h, k] of SOLO) { const [x, z] = P(px, py); put(x, z, x < LOT.rear ? h * 1.8 : h, k === 'c' ? 'fir' : 'bare', { lights: 'warm' }); }
   // the yard's own trees, placed from the photos
-  for (const [x, z, h, k, l] of [[7.6, 9.9, 6.5, 'fir', 'cool'], [12, -17.5, 12, 'bare', 'warm'], [-25, 10.6, 9, 'bare', 'warm'], [-24, -11.5, 5.5, 'bare', 'cool'], [-36, -14.6, 6, 'bare', 'warm'], [-55, -14.2, 17, 'bare', 'warm'], [-40, 10.8, 13, 'fir', 'multi'], [-28, -15.6, 2.4, 'fir', 'red'], [-31, -15.6, 2.2, 'fir', 'green'], [-34, -15.7, 2.6, 'fir', 'red'], [-49, 10.6, 11, 'fir', 'warm']]) put(x, z, h, k, { lights: l });
+  for (const [x, z, h, k, l] of [[7.6, 9.4, 6.5, 'fir', 'cool'], [12, -17.5, 12, 'bare', 'warm'], [-22.9, 8.8, 9, 'bare', 'warm'], [-15.4, -4, 5.5, 'bare', 'cool'], [-13.3, -7.6, 6.5, 'bare', 'warm'], [-34, 8.4, 11, 'bare', 'warm'], [-38, 9.9, 14, 'fir', 'multi'], [-36, -15.6, 9, 'bare', 'warm'], [-46, -15.4, 17, 'bare', 'warm']]) put(x, z, h, k, { lights: l });
+  // seven Moonglow junipers down the north fence, silver-blue, and the transplanted arborvitae by the shed
+  for (let i = 0; i < 7; i++) put(-18.2 - i * 1.83, -11.15, 6.1 + r() * .9, 'fir', { lights: i % 2 ? 'blue' : 'cool', wide: .84, tint: new T.Color(.86, 1.08, 1.3) });
+  put(-34.4, -7.7, 2.8, 'column', { lights: 'warm', wide: 1.3 });
   for (const [dx, dz, h] of LAB_TREES) put(LAB.x + dx, LAB.z + dz, h, 'bare', { lights: 'warm' });
+  for (const f of FOUNTAIN_FIRS) put(f.x, f.z, f.h, 'fir', { lights: f.lights, lift: f.lift, wide: 1.25 });
   // Tranquility Garden planting, tree for tree from the plan
   const garden = (list, h0, h1, kind, lights) => list.forEach((p, i) => { const [x, z] = TG(...p); put(x, z, h0 + r() * (h1 - h0), kind, { lights: Array.isArray(lights) ? lights[i % lights.length] : lights }); });
   garden(GARDEN.conifers, 6, 8.5, 'fir', ['cool', 'blue', 'warm']); garden(GARDEN.arborvitae, 3.6, 4.4, 'column', 'cool'); garden(GARDEN.columnar, 5, 6, 'column', ['warm', 'cool']);
   garden(GARDEN.small, 3.6, 4.8, 'bare', ['warm', 'cool', 'warm']); garden(GARDEN.entries.flat(), 3.6, 3.9, 'column', 'cool'); garden([GARDEN.specimen], 8, 8, 'bare', 'warm');
   garden([[430, 200], [482, 157], [555, 135], [630, 137], [703, 148]], 1.6, 2, 'fir', 'blue');
   for (let x = 330; x < 1330; x += 36) garden([[x, 1070]], 2.7, 3, 'column', x % 72 < 36 ? 'cool' : 'warm'); for (let z = 595; z < 950; z += 36) garden([[1425, z]], 2.7, 3, 'column', 'cool');
+  let stand = SOLO.filter(s => P(s[0], s[1])[0] < LOT.rear).length;
   for (const [px, py, rx, ry, n, ever] of STANDS) {
     const [cx, cz] = P(px, py), mine = [];
     for (let i = 0, tries = 0; i < n && tries < 90; tries++) {
       const a = r() * 6.283, q = Math.sqrt(r()), x = cx + Math.cos(a) * q * rx * .342, z = cz + Math.sin(a) * q * ry * .335, e = r() < ever, m = e ? 2.5 : 1.3;
       if (!clear(x, z, m) || Math.hypot(x - LAB.x, z - LAB.z) < 8.5 || trees.some(t => Math.hypot(t.x - x, t.z - z) < 2.9)) continue;
-      put(x, z, e ? 6.5 + r() ** 1.4 * 9.5 : 7 + r() * 7, e ? 'fir' : 'bare'); i++;
+      put(x, z, e ? 12 + r() ** 1.2 * 14 : 13 + r() * 9, e ? 'fir' : 'bare', e ? { wide: .66 + r() * .2 } : {}); i++; stand++;
     }
   }
-  // arborvitae standing in clumps along both sides of the long lawn
-  for (const side of [-1, 1]) for (let z = 47; z < 190; z += 1.75) {
-    if (Math.abs(z - 120) < 14 || (Math.floor((z + (side > 0 ? 5 : 0)) / 14) % 4 === 3)) continue;
-    const x = -217.5 + side * (11.4 + r() * .5); if (!clear(x, z, .9)) continue;
-    put(x, z + r() * .3, 6.2 + r() * 1.6, 'column', { lights: Math.floor(z / 7) % 2 ? 'cool' : 'warm', wide: 1 });
+  // the belt of spruce and hardwood just beyond the back and side fences: four trees for every one the park plan puts there
+  const belt = (x, z) => x > -96 && x < -8 && z > -25 && z < 34 && !(x > LOT.rear && z > LOT.n && z < LOT.s) && !(x > -14 && z > 12);
+  const had = trees.filter(t => belt(t.x, t.z)).length; let more = had * 3;
+  for (let tries = 0; more > 0 && tries < 6000; tries++) {
+    const x = -96 + r() * 88, z = -25 + r() * 59, e = r() < .7, m = e ? 1.7 : 1.1;
+    if (!belt(x, z) || r() > Math.exp(-Math.max(0, LOT.rear - x - 14) / 9) || !clear(x, z, m) || (x < LOT.rear && route.nearest(x, z)[0] < 16) || trees.some(t => Math.hypot(t.x - x, t.z - z) < 2.5)) continue;
+    put(x, z, e ? 11 + r() ** 1.2 * 11 : 11 + r() * 8, e ? 'fir' : 'bare', e ? { wide: .7 + r() * .2 } : {}); more--;
   }
+  window.xmasBelt = [had, trees.filter(t => belt(t.x, t.z)).length];
+  // Green Giant arborvitae: a towering double wall down both sides of the long corridor, open only at the fountain and where paths cross
+  let giants = 0;
+  for (const side of [-1, 1]) for (const row of [0, 1]) for (let z = 45 + row * 1.35; z < 194; z += 2.7) {
+    const x = -217.5 + side * (12 + row * 3.5 + r() * .4), pz = z + r() * .4;
+    if (Math.abs(z - 120) < (row ? 4 : 8) || (side > 0 && z > 146 && (row || z > 150)) || !clear(x, pz, 1.2) || crowdedBy(trees, x, pz, 2)) continue;
+    put(x, pz, (row ? 14.5 : 11.5) + r() * 3, 'column', { lights: ['warm', 'cool', 'warm', 'cool', 'multi'][Math.floor(z / 8.1 + side) % 5], wide: .95 + r() * .15, giant: true }); giants++;
+  }
+  window.xmasGiants = giants;
+  // Arneson's mature woods: four more tall trees for every one above, thickening the mapped stands outward while the lawns, meadow, gardens and walks stay open
+  const open = (x, z) => (Math.abs(x + 217.5) < 18.5 && z > 30 && z < 206) || (x > -214 && x < -166 && z > 150 && z < 199) || Math.hypot(x + 125, z - 46) < 19 || Math.hypot(x - LAB.x, z - LAB.z) < 13 || Math.hypot(x + 215, z - 29) < 11 || x > LOT.rear - 1;
+  let want = stand * 4; const cell = new Map(), key = (x, z) => (Math.floor(x / 4) + 500) * 2000 + Math.floor(z / 4) + 500;
+  for (const t of trees) { const q = key(t.x, t.z); cell.has(q) ? cell.get(q).push(t) : cell.set(q, [t]); }
+  const crowded = (x, z, m) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of cell.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t.x - x, t.z - z) < m) return true; return false; };
+  for (let tries = 0; want > 0 && tries < 40000; tries++) {
+    const [px, py, rx, ry, , ever] = STANDS[r() * STANDS.length | 0], [cx, cz] = P(px, py), a = r() * 6.283, q = Math.sqrt(r()) * (tries < 12000 ? 1.5 : 2.1);
+    const x = cx + Math.cos(a) * q * (rx * .342 + 2), z = cz + Math.sin(a) * q * (ry * .335 + 2), e = r() < Math.max(.35, ever), h = e ? 12 + r() ** 1.1 * 15 : 13 + r() * 10, wide = .58 + r() * .2;
+    if (Math.abs(x - WORLD.cx) > WORLD.w / 2 - 3 || Math.abs(z - WORLD.cz) > WORLD.d / 2 - 3 || open(x, z) || crowded(x, z, e ? 2.7 : 2.3) || !clear(x, z, e ? h * .235 * wide * .8 : 1.4)) continue;
+    put(x, z, h, e ? 'fir' : 'bare', { ...(e ? { wide } : {}), wood: true }); want--;
+    const t = trees.at(-1), k2 = key(x, z); cell.has(k2) ? cell.get(k2).push(t) : cell.set(k2, [t]);
+  }
+  window.xmasWoods = [stand, stand * 5 - want];
   return trees;
 }
 
@@ -247,10 +280,10 @@ async function build() {
   await step(.35, 'Opening the park');
   buildPark(kit); buildGarden(kit); buildWalks(kit); buildLabyrinth(kit, scene); lanterns(kit); dogNests(kit); await nextFrame(); kit.build(scene);
   await step(.5, 'Planting the pines');
-  const trees = plantTrees(); forest = new Forest(scene, trees, phone ? 20 : 34);
+  const trees = plantTrees(); forest = new Forest(scene, trees, phone ? 20 : 30, phone ? 60 : 90);
   await step(.7, 'Untangling the lights');
   const contacts = [];
-  for (const t of trees) { contacts.push([t.x, t.z, t.kind === 'fir' ? t.h * .2 : t.kind === 'column' ? 1.3 : 1.1, .55]); solids.push({ x: t.x, z: t.z, r: t.kind === 'fir' ? Math.min(1.5, t.h * .11) : t.kind === 'column' ? .8 : .45 }); if (t.lights) { dressTree(L, t, forest.anchors); const R = t.dense ? 15 : t.kind === 'fir' ? 2.6 + t.h * .34 : t.kind === 'column' ? 2.6 : 2 + t.h * .28; glow.push([t.x, t.z, R, SPILL[t.lights], t.dense ? 1 : .8]); if (t.dense) glow.push([t.x, t.z, 9, SPILL.gold, .7]); } }
+  for (const t of trees) { if (t.lift) { dressTree(L, t, forest.anchors); continue; } contacts.push([t.x, t.z, t.kind === 'fir' ? t.h * .2 : t.kind === 'column' ? 1.3 : 1.1, .55]); solids.push({ x: t.x, z: t.z, r: t.kind === 'fir' ? Math.min(1.5, t.h * .11) : t.kind === 'column' ? .8 : .45 }); if (t.lights) { dressTree(L, t, forest.anchors, phone); const R = t.dense ? 15 : t.kind === 'fir' ? 2.6 + t.h * .34 : t.kind === 'column' ? (t.giant ? 4.2 : 2.6) : 2 + t.h * .28; glow.push([t.x, t.z, R, SPILL[t.lights], t.dense ? 1 : t.wood ? .3 : .8]); if (t.dense) glow.push([t.x, t.z, 9, SPILL.gold, .7]); } }
   L.build(scene);
   shared.uMask.value = groundMask(contacts); shared.uGlow.value = glowMap(glow);
   await step(.85, 'Letting it snow');
@@ -354,9 +387,9 @@ let last = 0, slow = 0, frames = 0, acc = 0;
 function tick(now) {
   const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw), t = shared.uTime.value += dt; last = now;
   advance(dt); L.uniforms.uTime.value = t; snowfall.uTime.value = t; snowfall.uCam.value.copy(camera.position);
-  camera.updateMatrixWorld(); forest.update(camera); meetDogs(dt, t);
+  camera.updateMatrixWorld(); forest.update(camera); L.update(camera, phone); meetDogs(dt, t);
   const st = (t % 80) / 24; sleigh.visible = st > .25 && st < 1.25; if (sleigh.visible) { const a = 2.5 - (st - .25) * 1.5; sleigh.position.set(camera.position.x - Math.sin(a) * 380, 165 + Math.sin(st * 5) * 6, camera.position.z + Math.cos(a) * 380); sleigh.lookAt(camera.position); }
-  for (const m of smoke) { const u = (t * .07 + m.userData.o) % 1; m.position.set(1.4 + u * 1.6 + Math.sin(u * 7 + m.userData.o * 9) * .25, height(0, 0) + 7.6 + u * 4.5, 9.1 + u * .8); m.scale.setScalar(.5 + u * 2.4); m.material.opacity = Math.sin(u * 3.14) * .3; m.quaternion.copy(camera.quaternion); }
+  for (const m of smoke) { const u = (t * .07 + m.userData.o) % 1; m.position.set(3.9 + u * 1.6 + Math.sin(u * 7 + m.userData.o * 9) * .25, height(8, -3) + 7.9 + u * 4.5, 8.74 + u * .8); m.scale.setScalar(.5 + u * 2.4); m.material.opacity = Math.sin(u * 3.14) * .3; m.quaternion.copy(camera.quaternion); }
   renderer.render(scene, camera);
   // if a phone struggles, trade a little sharpness for smoothness
   if (raw > 0 && raw < .25) { acc += raw; if (++frames === 50) { const f = acc / 50; slow = f > .026 ? slow + 1 : 0; if (slow >= 2 && dpr > .85) { dpr = Math.max(.85, dpr * .84); slow = 0; resize(); } frames = acc = 0; } }

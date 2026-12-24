@@ -5,7 +5,9 @@ A 3D Christmas-evening walk from 7000 West Shore Drive, out the back gate and th
 ```
 site/        the website: plain HTML, CSS and JavaScript modules
   js/layout.js      the real place in metres: walk route, paths, tree stands, gardens, dogs
-  js/buildings.js   house, yard, neighbours, museum, gazebo, fountain, Tranquility Garden
+  js/house.js       7000 West Shore Drive, measured from the architect's elevations
+  js/fountain.js    the park fountain in its winter dress
+  js/buildings.js   yard, neighbours, museum, gazebo, Tranquility Garden
   js/labyrinth.js   the stone labyrinth (a true single path)
   js/trees.js, lights.js, materials.js, audio.js, main.js
   vendor/           three.js r188, bundled and minified

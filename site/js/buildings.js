@@ -403,11 +403,6 @@ export function snowman(k, x, z, ry) {
 export function buildGarden(k) {
   k.zone = 'garden';
   const at = p => { const [x, z] = TG(p[0], p[1]); return [x, height(x, z), z]; }, r = rng(88), G = GARDEN;
-  for (const w of G.walls) for (let i = 1; i < w.length; i++) {
-    const [x0, y0, z0] = at(w[i - 1]), [x1, y1, z1] = at(w[i]), L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = Math.min(y0, y1);
-    k.box('brick', L + .1, 1.7, .3, x, y + .75, z, 0x9a948a, 0, a, 0).snow(L + .2, .18, .42, x, y + 1.68, z, 0, a, 0).solid(x, z, L / 2, .25, a);
-    k.string([x0, y0 + 1.55, z0 + .22], [x1, y1 + 1.55, z1 + .22], 'cool', { gap: .2, sag: .1, size: .22 }).spill(x, z + .6, 3, SPILL.cool, .4);
-  }
   // living arches of clipped arborvitae over each way in
   for (const [p, q] of G.entries) {
     const A = at(p), B = at(q), dx = B[0] - A[0], dz = B[2] - A[2], W = Math.hypot(dx, dz), ux = dx / W, uz = dz / W, H = W / 2 + .3, mx = (A[0] + B[0]) / 2, mz = (A[2] + B[2]) / 2, y = Math.min(A[1], B[1]), on = (o, h) => [mx + ux * o, y + h, mz + uz * o];
@@ -421,15 +416,24 @@ export function buildGarden(k) {
   const bench = (x, y, z, ry) => k.at(x, y, z, ry, () => { for (let j = 0; j < 4; j++) k.box('wood', .1, .04, 1.7, -.18 + j * .13, .45, 0, 0x5a4634).box('wood', .03, .09, 1.7, -.32 - j * .02, .58 + j * .12, 0, 0x5a4634); k.snow(.5, .16, 1.65, 0, .54, 0); for (const q of [-.75, .75]) k.box('solid', .5, .45, .06, 0, .22, q, 0x1b1d20); k.solid(0, 0, .4, .9); });
   for (const [px, py, ry] of G.benches) { const [x, y, z] = at([px, py]); bench(x, y, z, ry); }
   { const [x, y, z] = at(G.swing); k.at(x, y, z, -.75, () => { for (const q of [-1.2, 1.2]) for (const x of [-.35, .35]) k.box('wood', .12, 2.4, .12, x, 1.2, q, 0x8d6a48); for (let i = -1; i <= 1; i++) k.box('wood', .1, .14, 3, i * .35, 2.45, 0, 0x8d6a48).snow(.14, .1, 3, i * .35, 2.56, 0); k.box('wood', .45, .06, 1.6, 0, .55, 0, 0x9a6a42).box('wood', .05, .5, 1.6, -.24, .82, 0, 0x9a6a42).snow(.42, .13, 1.55, .02, .64, 0); for (const q of [-.75, .75]) k.bar('solid', [0, .6, q], [0, 2.4, q], .025, 0x222222); k.string([.42, 2.4, -1.4], [.42, 2.4, 1.4], 'cool', { gap: .11, size: .22 }).spill(0, 0, 4, SPILL.cool, .6).solid(0, 0, .5, 1.3); }); }
-  // the fan-shaped pergola and its two curved seat walls
-  { const [cx, , cz] = at(G.fan), S = .029, y = height(...TG(1000, 860)), a0 = .36, a1 = .93, n = 20, on = (a, q) => [cx + Math.cos(a) * q * S, cz + Math.sin(a) * q * S];
+  // the fan-shaped pergola in heavy red cedar, reaching from the brick walk well out over the lawn, and its two curved seat walls
+  { const [cx, , cz] = at(G.fan), S = .029, y = height(...TG(1000, 860)), a0 = .36, a1 = .93, n = 20, IN = 172, OUT = 330, CEDAR = [0xc48a5a, 0xb67c4e, 0xd09868], on = (a, q) => [cx + Math.cos(a) * q * S, cz + Math.sin(a) * q * S];
+    const across = (q, a, b, w, h, Y, c) => { const P = on(a, q), Q = on(b, q), m = (a + b) / 2, M = on(m, q); k.box('wood', Math.hypot(P[0] - Q[0], P[1] - Q[1]) + .04, h, w, M[0], y + Y, M[1], c, 0, -m + Math.PI / 2, 0); };
     for (let i = 0; i <= n; i++) {
-      const a = a0 + (a1 - a0) * i / n, A = on(a, 246), B = on(a, 345); k.bar('wood', [A[0], y + 2.75, A[1]], [B[0], y + 2.75, B[1]], .1, 0x9b7a56); k.snow(3, .08, .14, (A[0] + B[0]) / 2, y + 2.84, (A[1] + B[1]) / 2, 0, -a, 0);
-      if (i % 2 === 0) k.string([A[0], y + 2.66, A[1]], [B[0], y + 2.66, B[1]], 'warm', { gap: .2, size: .24, sag: .06 });
-      if (i < n) for (const q of [262, 328]) { const P = on(a, q), b = a0 + (a1 - a0) * (i + 1) / n, Q = on(b, q), m = (a + b) / 2, M = on(m, q), l = Math.hypot(P[0] - Q[0], P[1] - Q[1]); k.box('wood', l + .03, .2, .1, M[0], y + 2.6, M[1], 0x9b7a56, 0, -m + Math.PI / 2, 0); if (q === 328 || i < 8 || i > 12) { k.box('brick', l + .05, .5, .42, M[0], y + .22, M[1], 0x9a948a, 0, -m + Math.PI / 2, 0).snow(l + .06, .13, .46, M[0], y + .52, M[1], 0, -m + Math.PI / 2, 0).solid(M[0], M[1], .25, .25); } }
-      if (i % 5 === 0) for (const q of [262, 328]) { const P = on(a, q); k.box('wood', .16, 2.6, .16, P[0], y + 1.3, P[1], 0x9b7a56, 0, -a, 0); for (let j = 0; j < 26; j++) k.bulb(P[0] + Math.cos(j) * .13, y + .6 + j * .078, P[1] + Math.sin(j) * .13, PALETTES.warm[j % 3], .2); }
+      const a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n, m = (a + b) / 2, A = on(a, IN - 26), B = on(a, OUT + 24), C = on(a, (IN + OUT) / 2 - 1), L = (OUT - IN + 50) * S;
+      if (i % 2 === 0) k.box('wood', L, .26, .13, C[0], y + 2.9, C[1], CEDAR[i / 2 % 3], 0, -a, 0).snow(L - .04, .1, .17, C[0], y + 3.12, C[1], 0, -a, 0).string([A[0], y + 2.74, A[1]], [B[0], y + 2.74, B[1]], 'warm', { gap: .2, size: .24, sag: .06 });
+      if (i < n) {
+        for (const q of [IN, OUT]) { across(q, a, b, .2, .34, 2.6, CEDAR[0]); if (q === OUT || i < 6 || i > 13) { const M = on(m, q), P = on(a, q), Q = on(b, q), l = Math.hypot(P[0] - Q[0], P[1] - Q[1]); k.box('brick', l + .05, .5, .46, M[0], y + .22, M[1], 0x9a948a, 0, -m + Math.PI / 2, 0).snow(l + .06, .13, .5, M[0], y + .52, M[1], 0, -m + Math.PI / 2, 0).solid(M[0], M[1], .25, .25); } }
+        for (const q of [204, 236, 266, 298]) across(q, a, b, .07, .07, 3.06, CEDAR[1]);
+      }
+      // square posts a foot thick, with a base, a cap and braces up to the beam
+      for (const [q, every] of [[IN, 10], [OUT, 5]]) if (i % every === 0) {
+        const P = on(a, q); k.box('wood', .3, 2.5, .3, P[0], y + 1.25, P[1], CEDAR[0], 0, -a, 0).box('wood', .4, .16, .4, P[0], y + .56, P[1], CEDAR[1], 0, -a, 0).box('wood', .4, .1, .4, P[0], y + 2.4, P[1], CEDAR[1], 0, -a, 0).solid(P[0], P[1], .2, .2);
+        for (const d of [-1, 1]) { const e = a + d * .55 / (q * S); if (e < a0 - .01 || e > a1 + .01) continue; const Q = on(e, q); k.bar('wood', [P[0], y + 1.9, P[1]], [Q[0], y + 2.45, Q[1]], .13, CEDAR[2]); }
+        for (let j = 0; j < 30; j++) k.bulb(P[0] + Math.cos(j) * .23, y + .7 + j * .056, P[1] + Math.sin(j) * .23, PALETTES.warm[j % 3], .2);
+      }
     }
-    const M = on(.65, 296); k.spill(M[0], M[1], 7, SPILL.warm, .9); }
+    const M = on(.65, 300), N = on(.65, 205); k.spill(M[0], M[1], 7, SPILL.warm, .9).spill(N[0], N[1], 5, SPILL.warm, .7); }
   // moon door: a ring of arborvitae you step through on the way to Santa's sleigh
   { const [x, y, z] = at(G.moon); hedge(k, [[x, y - .3, z + 1.5], [x, y + .2, z + 1.5], ...Array.from({ length: 18 }, (_, i) => { const a = -.4 + i / 17 * (Math.PI + .8); return [x, y + 1.3 + Math.sin(a) * 1.68, z + Math.cos(a) * 1.68]; }), [x, y + .2, z - 1.5], [x, y - .3, z - 1.5]], .36, 'cool', r); k.snow(.5, .5, .9, x, y + .1, z - 1.75).snow(.5, .5, .9, x, y + .1, z + 1.75);
     for (const [q, pal, off] of [[1.28, 'cool', 0], [1.44, 'cool', .33], [1.44, 'cool', -.33]]) for (let i = 0; i < 96; i++) { const a = i / 96 * 6.2832; if (Math.sin(a) * q < -1.2) continue; k.bulb(x + off, y + 1.3 + Math.sin(a) * q, z + Math.cos(a) * q, PALETTES[pal][i % 3], .26, 2, Math.abs(a - Math.PI / 2) * 1.2); }

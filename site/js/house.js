@@ -3,7 +3,7 @@
 import * as T from '../vendor/three.min.js';
 import { PALETTES } from './lights.js';
 
-const J = 1.7, WHITE = 0xf4f4f1, TRIM = 0xfafaf7, STONE = 0xe8e5de, LAP = 1 / 1.6;
+const J = 1.7, WHITE = 0xf4f4f1, TRIM = 0xfafaf7, LAP = 1 / 1.6;
 export const HOUSE = {
   main: { x0: -2.03, x1: 6.9, z0: J - 10.35, z1: J, eave: 5.4, rise: 2.37 },
   mainRear: { x0: -5.58, z: -5.17, half: 3.36, eave: 5.48, rise: 1.81 },
@@ -72,10 +72,10 @@ export function buildHouse(k, { icicles, wreath, r }) {
   k.string([ex - .46, 3.1, z0], [ex - .46, 3.9, z1], 'warm', { gap: .22 });
   k.solid((M.x1 + MR.x0) / 2, (M.z0 + z0) / 2, (M.x1 - MR.x0) / 2, (z0 - M.z0) / 2).solid((M.x1 + ex) / 2, (z0 + J) / 2, (M.x1 - ex) / 2, (J - z0) / 2).solid((W.x1 + WR.x0) / 2, (W.z0 + W.z1) / 2, (W.x1 - WR.x0) / 2, (W.z1 - W.z0) / 2 + .3);
 
-  // stone: the full lowest level across the front and round the garage corner, then a plinth following the higher ground behind
-  const stone = (xa, xb, za, zb, top, p = .06) => k.box('stone', xb - xa + p * 2, top + .7, zb - za + p * 2, (xa + xb) / 2, (top - .7) / 2, (za + zb) / 2, STONE, 0, 0, 0, 1 / 1.6);
-  stone(4.42, M.x1, M.z0, M.z1, 2.42); stone(M.x0, 4.42, M.z0, M.z1, 1.05, .05); stone(MR.x0, M.x0, MR.z - MR.half, MR.z + MR.half, 1.13, .04);
-  stone(W.x0, W.x1, W.z0, W.z1, 1.13); stone(WR.x0, W.x0, WR.z - WR.half, WR.z + WR.half, 1.13, .05); stone(ex, M.x0, z0, z1, 1.03, .03);
+  // white painted brick: the full lowest level across the front and round the garage corner, then a plinth following the higher ground behind
+  const brick = (xa, xb, za, zb, top, p = .06) => k.box('brick', xb - xa + p * 2, top + .7, zb - za + p * 2, (xa + xb) / 2, (top - .7) / 2, (za + zb) / 2, WHITE);
+  brick(4.42, M.x1, M.z0, M.z1, 2.42); brick(M.x0, 4.42, M.z0, M.z1, 1.05, .05); brick(MR.x0, M.x0, MR.z - MR.half, MR.z + MR.half, 1.13, .04);
+  brick(W.x0, W.x1, W.z0, W.z1, 1.13); brick(WR.x0, W.x0, WR.z - WR.half, WR.z + WR.half, 1.13, .05); brick(ex, M.x0, z0, z1, 1.03, .03);
   // drip boards where siding stops, corner boards, and a frieze under the eaves
   k.box('solid', .1, .16, 10.5, M.x1 + .06, 2.5, (M.z0 + M.z1) / 2, TRIM).box('solid', 2.6, .16, .1, 5.68, 2.5, M.z0 - .06, TRIM).box('solid', .1, .16, 6.98, W.x1 + .06, 1.21, (W.z0 + W.z1) / 2, TRIM).snow(.12, .06, 6.9, W.x1 + .1, 1.31, (W.z0 + W.z1) / 2);
   k.box('solid', .05, .2, 10.3, M.x1 + .02, 5.27, (M.z0 + M.z1) / 2, TRIM).box('solid', .05, .2, 6.9, W.x1 + .02, 3.76, (W.z0 + W.z1) / 2, TRIM);
@@ -89,7 +89,7 @@ export function buildHouse(k, { icicles, wreath, r }) {
     k.window(M.x1, 4.27, z, 1.07, 1.4); wreath(k, M.x1 + .12, 4.5, z, .26);
     for (const d of [-1, 1]) { k.box('solid', .05, 1.46, .34, M.x1 + .04, 4.27, z + d * .87, 0xdfe0dd); for (let i = 0; i < 12; i++) k.box('solid', .02, .025, .27, M.x1 + .07, 3.66 + i * .11, z + d * .87, 0xb4b6b5); }
   }
-  // living room window on its bracketed shelf, and the garden-level pair set in the stone
+  // living room window on its bracketed shelf, and the garden-level pair set in the brick
   k.window(W.x1, 2.6, 5.1, 3.05, 1.75, 0, 'giant').box('solid', .46, .12, 3.9, W.x1 + .25, 1.58, 5.1, TRIM).snow(.46, .16, 3.9, W.x1 + .25, 1.71, 5.1);
   for (let i = 0; i < 6; i++) k.box('solid', .34, .16, .1, W.x1 + .18, 1.45, 3.4 + i * .68, TRIM);
   k.string([W.x1 + .5, 1.64, 3.2], [W.x1 + .5, 1.64, 7], 'multi', { gap: .16, size: .17 });

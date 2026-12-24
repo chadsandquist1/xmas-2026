@@ -37,27 +37,31 @@ const MOON = new T.Vector3(-.66, .5, .42).normalize();
 let forest, route, dogs = [], snowfall, sleigh, smoke, fire, sledders;
 
 // ---------- the guided walk, as a smooth curve ----------
+const WALK = 3.15; // metres a second
 function makeRoute() {
   const curve = new T.CatmullRomCurve3(ROUTE.map(({ p }) => new T.Vector3(p[0], 0, p[1])), false, 'centripetal');
   curve.arcLengthDivisions = 1200;
   const total = curve.getLength(), lens = curve.getLengths(1200), n = ROUTE.length;
   const stops = ROUTE.map((w, i) => ({ ...w, d: lens[Math.round(i / (n - 1) * 1200)] }));
-  const at = d => curve.getPointAt(clamp(d / total, 0, 1));
-  for (const s of stops) {
-    const q = at(s.d), a = s.look ? new T.Vector3(...s.look) : at(Math.min(total, s.d + 11)).setY(1.6);
-    s.ty = s.look ? height(a.x, a.z) + a.y : height(a.x, a.z) + 1.5;
-    s.target = a;
-  }
-  // aim is blended between the two stops either side
-  const aim = (d, pos) => {
-    let i = 0; while (i < n - 2 && stops[i + 1].d < d) i++;
-    const a = stops[i], b = stops[i + 1], k = ss(0, 1, (d - a.d) / (b.d - a.d));
-    const ang = s => { const dx = s.target.x - pos.x, dz = s.target.z - pos.z, far = Math.max(3, Math.hypot(dx, dz)); return [Math.atan2(-dx, -dz), Math.atan2(s.ty - pos.y, far)]; };
-    const A = ang(a), B = ang(b);
-    return [A[0] + wrap(B[0] - A[0]) * k, lerp(A[1], B[1], k)];
+  // The whole walk is worked out beforehand every STEP metres and smoothed: rounded corners, a view that never snaps, and tight turns taken more slowly.
+  const STEP = .2, N = Math.ceil(total / STEP) + 1, table = () => new Float32Array(N), px = table(), pz = table(), yaw = table(), tilt = table(), pc = table();
+  const soften = (v, metres) => { const w = Math.round(metres / STEP); for (let pass = 0; pass < 3; pass++) { const o = v.slice(); for (let i = 0; i < N; i++) { const m = Math.min(w, i, N - 1 - i); let q = 0; for (let j = -m; j <= m; j++) q += o[i + j]; v[i] = q / (2 * m + 1); } } };
+  const read = (v, d) => { const q = clamp(d / STEP, 0, N - 1.001), i = q | 0; return lerp(v[i], v[i + 1], q - i); };
+  for (let i = 0; i < N; i++) { const q = curve.getPointAt(Math.min(1, i * STEP / total)); px[i] = q.x; pz[i] = q.z; }
+  soften(px, .8); soften(pz, .8);
+  const at = d => new T.Vector3(read(px, d), 0, read(pz, d));
+  // Where to look: at the thing named by the stops either side, or along the path where a stop names nothing.
+  const between = d => { let i = 0; while (i < n - 2 && stops[i + 1].d < d) i++; const a = stops[i], b = stops[i + 1]; return [a, b, ss(0, 1, (d - a.d) / (b.d - a.d))]; };
+  const raw = d => {
+    const pos = at(d), eye = height(pos.x, pos.z) + EYE, [a, b, k] = between(d);
+    const ang = s => { const t = s.look ? { x: s.look[0], y: s.look[1], z: s.look[2] } : at(Math.min(total, d + 9)).setY(1.5), dx = t.x - pos.x, dz = t.z - pos.z; return [Math.atan2(-dx, -dz), Math.atan2(height(t.x, t.z) + t.y - eye, Math.max(3, Math.hypot(dx, dz)))]; };
+    const A = ang(a), B = ang(b); return [A[0] + wrap(B[0] - A[0]) * k, lerp(A[1], B[1], k), lerp(a.pace ?? 1, b.pace ?? 1, k)];
   };
-  // how fast to walk, changing gradually between stops
-  const pace = d => { let i = 0; while (i < n - 2 && stops[i + 1].d < d) i++; const a = stops[i], b = stops[i + 1]; return lerp(a.pace ?? 1, b.pace ?? 1, ss(0, 1, (d - a.d) / (b.d - a.d))); };
+  for (let i = 0; i < N; i++) { const [y, t, p] = raw(Math.min(total, i * STEP)); yaw[i] = i ? yaw[i - 1] + wrap(y - yaw[i - 1]) : y; tilt[i] = t; pc[i] = p; }
+  soften(yaw, 1.5); soften(tilt, 1.5);
+  for (let i = 1; i < N; i++) { const rate = Math.abs(yaw[i] - yaw[i - 1]) / STEP * WALK; const j = clamp(i, 4, N - 5), bend = Math.abs(wrap(Math.atan2(px[j + 4] - px[j], pz[j + 4] - pz[j]) - Math.atan2(px[j] - px[j - 4], pz[j] - pz[j - 4]))) / STEP / 4 * WALK; pc[i] *= clamp(Math.min(.6 / Math.max(rate, .01), 1.5 / Math.max(bend, .01)), .4, 1); }
+  soften(pc, 1.2);
+  const aim = d => [read(yaw, d), read(tilt, d)], pace = d => read(pc, d);
   const samples = []; for (let d = 0; d <= total; d += 1) { const p = at(d); samples.push([p.x, p.z, d]); }
   const nearest = (x, z) => samples.reduce((m, s) => { const q = (s[0] - x) ** 2 + (s[1] - z) ** 2; return q < m[0] ? [q, s[2]] : m; }, [1e9, 0]);
   return { total, at, aim, pace, stops, samples, nearest };
@@ -156,6 +160,8 @@ function plantTrees() {
   put(-218, 34, 3.4, 'fir', { lights: 'multi', lift: .32, wide: 1.15 });
   for (const [x, z, h, k] of [[-296, 218, 14, 'fir'], [-270, 219, 11, 'bare'], [-243, 217, 13, 'fir'], [-240, 236, 19, 'fir'], [-233, 240, 16, 'fir'], [-203, 239, 21, 'fir'], [-203.5, 218, 10, 'bare'], [-178, 216, 13, 'fir'], [-153, 218, 12, 'bare'], [-129, 217, 14, 'fir'], [-104, 219, 11, 'bare'], [-78, 217, 13, 'fir'], [-54, 219, 12, 'bare'], [-30, 217, 13, 'fir'], [-222, 246, 18, 'fir'], [-211, 247, 20, 'fir']]) put(x, z, h, k, k === 'fir' ? { wide: .75 + r() * .2 } : {});
   for (const [x, z, , h, tall] of PORCH_FIRS) put(x, z, tall, 'fir', { lights: 'warm', lift: height(8, -3) - height(x, z) + .12 + h, wide: 1.2 });
+  // the Tranquility Garden's barriers: arborvitae planted shoulder to shoulder
+  { const q = rng(612); for (const line of GARDEN.barriers) { let left = 0; for (let i = 1; i < line.length; i++) { const [x0, z0] = TG(...line[i - 1]), [x1, z1] = TG(...line[i]), L = Math.hypot(x1 - x0, z1 - z0); let s = left; for (; s <= L; s += .78) put(x0 + (x1 - x0) * s / L + (q() - .5) * .12, z0 + (z1 - z0) * s / L + (q() - .5) * .12, 2.9 + q() * .5, 'column', { lights: 'cool', wide: 1.35 }); left = s - L; } } }
   window.xmasSouth = south;
   window.xmasWoods = [stand, stand * 5 - want];
   return trees;
@@ -334,7 +340,7 @@ async function build() {
 
 // ---------- moving about ----------
 const S = { mode: 'title', d: 0, speed: 0, x: 0, z: 0, yaw: 0, pitch: 0, oy: 0, op: 0, lookIdle: 9, bob: 0, y: 0, named: '', keys: new Set(), stick: [0, 0], found: 0, blend: null, still: 0 };
-function place(d) { const p = route.at(d); S.x = p.x; S.z = p.z; S.y = height(p.x, p.z) + EYE; [S.yaw, S.pitch] = route.aim(d, { x: p.x, y: S.y, z: p.z }); }
+function place(d) { const p = route.at(d); S.x = p.x; S.z = p.z; S.y = height(p.x, p.z) + EYE; [S.yaw, S.pitch] = route.aim(d); }
 function collide(x, z) {
   for (let n = 0; n < 2; n++) for (const s of solids) {
     const dx = x - s.x, dz = z - s.z;
@@ -411,7 +417,7 @@ function advance(dt) {
   let moving = 0;
   if (S.mode === 'title') { S.d = 0; place(0); S.yaw += Math.sin(shared.uTime.value * .12) * .035; S.pitch = innerWidth < innerHeight ? -.2 : -.19; }
   else if (S.mode === 'tour') {
-    const end = route.total - S.d; S.speed = lerp(S.speed, Math.min(3.15 * route.pace(S.d + S.speed), end * .5), 1 - Math.exp(-dt * 1.2)); S.d = Math.min(route.total, S.d + S.speed * dt); moving = S.speed; place(S.d);
+    const end = route.total - S.d; S.speed = lerp(S.speed, Math.min(WALK * route.pace(S.d + S.speed), end * .5), 1 - Math.exp(-dt * 1.2)); S.d = Math.min(route.total, S.d + S.speed * dt); moving = S.speed; place(S.d);
     // looping: a minute with the great tree, then back to the front lawn
     if (S.loop && end < 1 && !jumping) { S.hold = (S.hold || 0) + dt; if (S.hold >= 60) jump(0); } else S.hold = 0;
     S.lookIdle += dt; if (S.lookIdle > 2.2 && !ptr.size) { const k = Math.exp(-dt * .9); S.oy *= k; S.op *= k; }

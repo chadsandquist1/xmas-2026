@@ -22,7 +22,7 @@ button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 #bar { display: block; height: 100%; background: var(--lamp); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
 #status { display: block; margin-top: .6rem; }
 .ready #load { display: none; }
-#hud { position: fixed; inset: auto 0 0; display: flex; gap: .6rem; align-items: flex-end; justify-content: space-between; padding: 1rem clamp(1rem, 3vw, 2rem) calc(1rem + env(safe-area-inset-bottom)); pointer-events: none; transition: opacity .8s; }
+#hud { --edge: clamp(1rem, 3vw, 2rem); --foot: calc(1rem + env(safe-area-inset-bottom)); --gap: .5rem; position: fixed; inset: auto 0 0; display: flex; gap: .6rem; align-items: flex-end; justify-content: space-between; padding: 1rem clamp(1rem, 3vw, 2rem) calc(1rem + env(safe-area-inset-bottom)); pointer-events: none; transition: opacity .8s; }
 [data-mode=title] #hud { opacity: 0; visibility: hidden; }
 #menu, #menu > div { display: flex; gap: .6rem; }
 #menu { flex: 1 1 0; min-width: 0; flex-direction: column; transition: opacity .25s, visibility .25s; }
@@ -30,7 +30,10 @@ button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 .bare #menu { opacity: 0; visibility: hidden; }
 #toggle { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
 #hud [aria-pressed=true] { color: var(--lamp); box-shadow: inset 0 0 0 2px var(--lamp); }
-#menu .icon { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
+/* loop and music sit beside the menu button */
+#menu .icon { position: fixed; bottom: var(--foot); width: 48px; padding: 0; display: grid; place-items: center; }
+#sound { right: calc(var(--edge) + 48px + var(--gap)); }
+#loop { right: calc(var(--edge) + 2 * (48px + var(--gap))); }
 [aria-pressed=true] .slash { display: none; }
 #count:empty { display: none; }
 #hud svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -52,9 +55,9 @@ button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 #nogl { display: none; }
 .nogl #nogl { display: block; } .nogl #load, .nogl #begin { display: none; }
 @media (max-width: 430px) { #menu, #menu > div { gap: .5rem; } #menu button:not(.icon) { padding-inline: .5rem; } }
-/* narrow phones: the two icons sit in the top corner, clear of the menu button */
-@media (max-width: 430px) { #menu .icon { position: fixed; top: calc(.6rem + env(safe-area-inset-top)); left: clamp(1rem, 3vw, 2rem); } #menu #sound { left: calc(clamp(1rem, 3vw, 2rem) + 56px); } }
+/* narrow phones: a third row, with Home at one end and the icons and menu button at the other */
+@media (max-width: 430px) { #menu { padding-bottom: calc(48px + var(--gap)); } #home { position: fixed; left: var(--edge); bottom: var(--foot); } #caption { bottom: calc(13.2rem + env(safe-area-inset-bottom)); } }
 @media (max-width: 385px) { #menu button:not(.icon) { padding-inline: .55rem; font-size: .9375rem; } }
 @media (max-width: 345px) { #hud, #menu, #menu > div { gap: .35rem; } #menu button:not(.icon) { padding-inline: .4rem; font-size: .875rem; } }
-@media (max-height: 480px) { h1 { font-size: 3rem; } #title p { margin: .5rem 0 .9rem; max-width: none; } #hud { gap: .4rem; padding-block: .6rem; } #hud button { min-height: 44px; } #menu, #menu > div { gap: .4rem; } #caption { bottom: 7.4rem; } }
+@media (max-height: 480px) { h1 { font-size: 3rem; } #title p { margin: .5rem 0 .9rem; max-width: none; } #hud { --foot: .6rem; gap: .4rem; padding-block: .6rem; } #hud button { min-height: 44px; } #menu, #menu > div { gap: .4rem; } #caption { bottom: 7.4rem; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }

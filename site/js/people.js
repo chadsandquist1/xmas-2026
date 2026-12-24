@@ -33,7 +33,7 @@ class Fig {
 }
 
 // Heights are for someone 1.72 m tall. hands are given as if standing; hip, knees and feet place the legs; legs: false leaves them off.
-function person(f, { coat, pants = 0x20242e, hat, scarf, glove = 0x22242a, boot = 0x3a2a20, skin = 0xd9a483, hair = 0x3b2618, long = false, beard = false, size = 1, hip = [0, .9], lean = 0, nod = 0, hands = [[.12, .84, .27], [.12, .84, -.27]], knees, feet, legs = true, fine = true, at = [0, 0, 0], turn = 0 }) {
+function person(f, { coat, pants = 0x20242e, hat, scarf, glove = 0x22242a, boot = 0x3a2a20, skin = 0xd9a483, hair = 0x3b2618, long = false, beard = false, size = 1, hip = [0, .9], lean = 0, nod = 0, hands = [[.12, .84, .27], [.12, .84, -.27]], sip = 0, knees, feet, legs = true, fine = true, at = [0, 0, 0], turn = 0 }) {
   const sides = fine ? 18 : 10, step = fine ? .016 : .035, seed = Math.round(coat % 97), r = rng(seed + 5);
   const place = new T.Matrix4().makeRotationY(turn).setPosition(...at).multiply(new T.Matrix4().makeScale(size, size, size));
   f.within(place, () => {
@@ -45,11 +45,14 @@ function person(f, { coat, pants = 0x20242e, hat, scarf, glove = 0x22242a, boot 
       f.add(tube([[0, .74, 0, .142, 1.32], [0, .95, 0, .137, 1.34], [.01, 1.15, 0, .14, 1.38], [0, 1.33, 0, .135, 1.42], [0, 1.44, 0, .085, 1.3]], { sides: sides + 6, quilt: .1, step: step * .8 }), coat);
       f.add(tube([[0, .722, 0, .14, 1.32], [0, .752, 0, .144, 1.32]], { sides: sides + 6, step }), dark);
       f.add(tube([[.138, .74, 0, .007], [.133, .95, 0, .007], [.146, 1.15, 0, .007], [.132, 1.33, 0, .007]], { sides: 6, step }), dark);
-      hands.forEach((h, i) => { const s = i ? -1 : 1, S = [0, 1.375, s * .17], e = [(S[0] + h[0]) / 2 - .05, (S[1] + h[1]) / 2 - (h[0] > .3 ? .11 : .01), (S[2] + h[2]) / 2 + s * .07], d = V(h[0] - e[0], h[1] - e[1], h[2] - e[2]).normalize();
+      hands.forEach((h, i) => { const s = i ? -1 : 1, S = [0, 1.375, s * .17], e = sip && !i ? [.17, 1.15, .28] : [(S[0] + h[0]) / 2 - .05, (S[1] + h[1]) / 2 - (h[0] > .3 ? .11 : .01), (S[2] + h[2]) / 2 + s * .07], d = V(h[0] - e[0], h[1] - e[1], h[2] - e[2]).normalize();
         f.add(tube([[...S, .078], [...e, .068], [...h, .05]], { sides, quilt: .11, step }), coat); f.add(tube([[h[0], h[1], h[2], .052], [h[0] + d.x * .03, h[1] + d.y * .03, h[2] + d.z * .03, .05]], { sides, step }), glove);
         // an open mitten, palm towards whatever the arm reaches for
         f.add(tube([[h[0] + d.x * .02, h[1] + d.y * .02, h[2] + d.z * .02, .04, .7], [h[0] + d.x * .08, h[1] + d.y * .08 + .012, h[2] + d.z * .08, .05, .6], [h[0] + d.x * .15, h[1] + d.y * .15 + .03, h[2] + d.z * .15, .036, .6]], { sides, step }), glove);
         f.add(tube([[h[0] + d.x * .04, h[1] + .01, h[2] - s * .03, .018], [h[0] + d.x * .09, h[1] + .035, h[2] - s * .062, .016]], { sides: 8, step }), glove); });
+      // a mug of egg nog tipped to the lips, in the left hand
+      if (sip) { const a = sip, u = [-Math.sin(a), Math.cos(a)], c = [.112 + .055 * u[1] * .84 - .05 * u[0], 1.552 + .046 * Math.sin(a) - .05 * u[1]], on = q => [c[0] + u[0] * q, c[1] + u[1] * q, 0];
+        f.add(new T.CylinderGeometry(.046, .04, .1, 28), 0xf6f2ea, ...on(0), 0, 0, a).add(new T.CylinderGeometry(.0465, .0445, .028, 28), 0xc4202a, ...on(.012), 0, 0, a).add(new T.CylinderGeometry(.04, .04, .004, 24), 0xf3dca0, ...on(.0495), 0, 0, a).add(new T.TorusGeometry(.028, .0075, 8, 20), 0xf6f2ea, c[0], c[1], -.056, 0, Math.PI / 2, 0); }
       // scarf, with an end hanging down the front
       f.add(new T.TorusGeometry(.083, .04, 10, 24), scarf, .008, 1.468, 0, Math.PI / 2, .12, 0); f.add(new T.TorusGeometry(.08, .034, 10, 24), scarf, .012, 1.505, 0, Math.PI / 2 + .1, -.1, 0);
       f.add(tube([[.1, 1.45, .05, .034, 1.5], [.15, 1.33, .065, .032, 1.8], [.155, 1.18, .07, .034, 1.8]], { sides: 10, step }), scarf);
@@ -99,8 +102,8 @@ export function buildFire(k, scene) {
   k.spill(x, z, 6.5, '#ff7a24', .55).round(x, z + .25, 1.35);
 
   const mat = cloth(), crowd = [], fold = [
-    { at: [-.92, .2], size: 1.05, coat: 0x24517e, hat: 0x8e1f25, scarf: 0xb9b2a4, pants: 0x23262f, beard: true, hair: 0x4a3524, nod: .1, lean: .1, hands: [[.4, 1.13, .13], [.42, 1.16, -.13]] },
-    { at: [.12, 1], size: .97, coat: 0xa92430, hat: 0xe9e4da, scarf: 0x2f5b45, pants: 0x2b2f3c, long: true, hair: 0x6b4122, skin: 0xe2b08f, nod: .1, lean: .07, hands: [[.4, 1.18, .1], [.39, 1.13, -.12]] },
+    { at: [-.92, .2], size: 1.05, coat: 0x24517e, hat: 0x8e1f25, scarf: 0xb9b2a4, pants: 0x23262f, beard: true, hair: 0x4a3524, nod: -.06, lean: .04, sip: .75, hands: [[.19, 1.43, .115], [.42, 1.16, -.13]] },
+    { at: [.12, 1], size: .97, coat: 0xa92430, hat: 0xe9e4da, scarf: 0x2f5b45, pants: 0x2b2f3c, long: true, hair: 0x6b4122, skin: 0xe2b08f, nod: -.04, lean: .03, sip: .6, hands: [[.19, 1.43, .115], [.39, 1.13, -.12]] },
     { at: [.95, .1], size: .76, coat: 0x2f7d4f, hat: 0xe3a21d, scarf: 0xb3202a, pants: 0x1f2a44, hair: 0x7a5230, skin: 0xe2b08f, nod: -.02, lean: .12, hands: [[.42, 1.2, .12], [.4, 1.17, -.12]] },
   ];
   for (const o of fold) { const f = new Fig(), [dx, dz] = o.at; person(f, { ...o, at: [0, 0, 0] }); const m = new T.Mesh(f.done(), mat); m.position.set(x + dx, y + .05, z + dz); m.rotation.y = Math.atan2(dz, -dx); m.castShadow = m.receiveShadow = true; scene.add(m); crowd.push(m); }

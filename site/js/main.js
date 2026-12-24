@@ -334,13 +334,19 @@ function collide(x, z) {
 }
 function setMode(m) { S.mode = m; document.body.dataset.mode = m; $('mode').textContent = m === 'free' ? 'Rejoin the walk' : 'Walk on your own'; }
 function begin() { sound.start(); syncSound(); setMode('tour'); S.speed = 0; $('mode').focus({ preventScroll: true }); }
+// fade out, and in again at another point of the guided walk
+let jumping = false;
+function jump(d) {
+  if (jumping) return; jumping = true; $('view').classList.add('cut');
+  setTimeout(() => { jumping = false; S.d = d; S.speed = 0; S.oy = S.op = 0; S.blend = null; S.named = ''; setMode('tour'); $('view').classList.remove('cut'); }, 650);
+}
 function toggleMode() {
+  if (jumping) return;
   if (S.mode === 'tour') { S.yaw += S.oy; S.pitch = clamp(S.pitch + S.op, -1.2, 1.2); S.oy = S.op = 0; setMode('free'); say(phone ? 'Left thumb to walk, right thumb to look' : 'Arrow keys or WASD to walk, drag to look', 5); }
   else { let d = route.nearest(S.x, S.z)[1]; if (d > route.total - 4) d = 0;
     const to = route.at(d);
     if (Math.hypot(S.x - to.x, S.z - to.z) > 25) { // too far to stroll: fade out and in instead
-      $('view').classList.add('cut'); $('mode').disabled = true;
-      setTimeout(() => { S.d = d; S.speed = 0; S.oy = S.op = 0; S.blend = null; S.named = ''; $('mode').disabled = false; setMode('tour'); $('view').classList.remove('cut'); }, 650); return;
+      jump(d); return;
     }
     S.blend = { t: 0, x: S.x, z: S.z, yaw: S.yaw, pitch: S.pitch, y: S.y }; S.d = d; S.speed = 0; S.oy = S.op = 0; setMode('tour'); }
 }
@@ -358,6 +364,7 @@ const KEY = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'tl
 addEventListener('keydown', e => { const k = KEY[e.code]; if (!k || S.mode === 'title' || e.metaKey || e.ctrlKey) return; if (k !== 'run') e.preventDefault(); if (S.mode === 'tour' && 'fblr'.includes(k)) toggleMode(); S.keys.add(k); });
 addEventListener('keyup', e => S.keys.delete(KEY[e.code])); addEventListener('blur', () => S.keys.clear());
 $('begin').addEventListener('click', begin); $('mode').addEventListener('click', toggleMode);
+for (const b of document.querySelectorAll('#jumps button')) b.addEventListener('click', () => jump(route.stops.find(s => s.name === b.dataset.stop).d));
 $('sound').addEventListener('click', () => { sound.on ? sound.set(false) : sound.start(); syncSound(); });
 document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 

@@ -1,4 +1,4 @@
-# xmas-2026
+# A Christmas Walk through Arneson Acres
 
 A 3D Christmas-evening walk from 7000 West Shore Drive, out the back gate and through Arneson Acres Park in Edina, Minnesota. Phones first, no build step, no servers.
 
@@ -8,6 +8,9 @@ site/        the website: plain HTML, CSS and JavaScript modules
   js/house.js       7000 West Shore Drive, measured from the architect's elevations
   js/fountain.js    the park fountain in its winter dress
   js/buildings.js   yard, neighbours, museum, gazebo, Tranquility Garden
+  js/sleigh.js      Santa's sleigh, beside Indy
+  js/meadow.js      the natural garden of long grasses south-east of the great tree
+  js/camera.js      glow, exposure, grading and film grain
   js/labyrinth.js   the stone labyrinth (a true single path)
   js/trees.js, lights.js, materials.js, audio.js, main.js
   vendor/           three.js r188, bundled and minified

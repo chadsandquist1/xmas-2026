@@ -50,8 +50,11 @@ export class Lights {
         varying vec3 vC; varying float vK;
         void main(){
           float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard;
-          float core = smoothstep(.27, .08, d), halo = pow(1. - d, 2.4) * .62;
-          gl_FragColor = vec4((mix(vC, vec3(1.), core * .62) * core + vC * halo) * vK, 1.);
+          float core = smoothstep(.17, .03, d), halo = pow(1. - d, 3.) * .3;
+          vec3 c = vC * vC; // a white-hot filament, its colour carried by the glow around it
+          gl_FragColor = vec4((c * core * 5. + vec3(1., .93, .8) * smoothstep(.09, .02, d) * 1.1 + c * halo) * vK, 1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     });
     this.meshes = [];

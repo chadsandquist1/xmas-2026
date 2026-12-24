@@ -1,23 +1,25 @@
 import * as T from '../vendor/three.min.js';
-import { GRID, LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
+import { GRID, LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, MEADOW, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
 import { canvas, tex, groundMask, glowMap, lit, shared, buildMaterials } from './materials.js';
-import { Forest } from './trees.js';
+import { Forest, leafMaterial } from './trees.js';
 import { Lights, PALETTES, SPILL, dressTree } from './lights.js';
 import { Kit, buildHome, buildHood, buildPark, buildGarden, buildWalks } from './buildings.js';
 import { LAB_TREES, LAB, buildLabyrinth } from './labyrinth.js';
 import { ROOF_TREE } from './house.js';
 import { FOUNTAIN_FIRS } from './fountain.js';
+import { Film, reflections } from './camera.js';
+import { buildMeadow } from './meadow.js';
 import { Sound } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EYE = 1.68, FOG = 0x1a2340;
+const EYE = 1.68, FOG = 0x161d30;
 const lerp = T.MathUtils.lerp, clamp = T.MathUtils.clamp;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 let renderer;
-try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); }
+try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); }
 catch { document.body.classList.add('nogl'); throw new Error('WebGL is not available'); }
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
@@ -26,6 +28,7 @@ const camera = new T.PerspectiveCamera(60, 1, .12, 900); camera.rotation.order =
 
 const nextFrame = () => new Promise(r => setTimeout(r, 0));
 const solids = [], glow = [];
+let film;
 const L = new Lights(), sound = new Sound();
 const MOON = new T.Vector3(-.66, .5, .42).normalize();
 let forest, route, dogs = [], snowfall, sleigh, smoke;
@@ -87,6 +90,9 @@ function plantTrees() {
   // Tranquility Garden planting, tree for tree from the plan
   const garden = (list, h0, h1, kind, lights) => list.forEach((p, i) => { const [x, z] = TG(...p); put(x, z, h0 + r() * (h1 - h0), kind, { lights: Array.isArray(lights) ? lights[i % lights.length] : lights }); });
   garden(GARDEN.conifers, 6, 8.5, 'fir', ['cool', 'blue', 'warm']); garden(GARDEN.arborvitae, 3.6, 4.4, 'column', 'cool'); garden(GARDEN.columnar, 5, 6, 'column', ['warm', 'cool']);
+  for (const [dx, dz, h, kind, lights] of MEADOW.evergreens) put(MEADOW.at[0] + dx, MEADOW.at[1] + dz, h, kind, { lights, wide: kind === 'fir' ? 1.1 + r() * .25 : 1.2 });
+  // medium arborvitae curving round the back of Santa's sleigh
+  for (let i = 0; i < 13; i++) { const a = -1.75 + i / 12 * 3.4, q = 7.4 + (i % 2) * .7; put(-161 + Math.cos(a) * q, 158.5 + Math.sin(a) * q, 3.9 + r() * 1.3, 'column', { lights: ['warm', 'cool', 'multi'][i % 3], wide: 1.25 }); }
   garden(GARDEN.small, 3.6, 4.8, 'bare', ['warm', 'cool', 'warm']); garden(GARDEN.entries.flat(), 3.6, 3.9, 'column', 'cool'); garden([GARDEN.specimen], 8, 8, 'bare', 'warm');
   const bark = { silver: [.84, 1.08, 1.32], green: [.9, 1, .92], gold: [1.35, 1.2, .62], birch: [2.7, 2.65, 2.5], maple: [1.5, .8, .7] };
   for (const [px, py, h, kind, c, lights] of GARDEN.mound) { const [x, z] = TG(px, py); put(x, z, h, kind, { lights, tint: new T.Color(...bark[c]), ...(kind === 'fir' ? { wide: .8 + r() * .3 } : {}) }); }
@@ -130,6 +136,14 @@ function plantTrees() {
     put(x, z, h, e ? 'fir' : 'bare', { ...(e ? { wide } : {}), wood: true }); want--;
     const t = trees.at(-1), k2 = key(x, z); cell.has(k2) ? cell.get(k2).push(t) : cell.set(k2, [t]);
   }
+  // a stand of tall trees closing the view south of the Tranquility Garden, behind its clipped hedge
+  let south = 0;
+  for (let tries = 0; south < 38 && tries < 4000; tries++) {
+    const x = -208 + r() * 54, z = 193 + r() * 16, e = r() < .72, h = e ? 13 + r() * 12 : 12 + r() * 8;
+    if (Math.hypot(x - LAB.x, z - LAB.z) < 12 || crowdedBy(trees, x, z, 3.1) || !clear(x, z, e ? 2.6 : 1.4)) continue;
+    put(x, z, h, e ? 'fir' : 'bare', { ...(e ? { wide: .64 + r() * .2 } : {}), wood: true }); south++;
+  }
+  window.xmasSouth = south;
   window.xmasWoods = [stand, stand * 5 - want];
   return trees;
 }
@@ -197,7 +211,7 @@ function makeSnowfall() {
       void main(){ vec3 B = vec3(34., 17., 34.); vec3 q = position * B; q.y -= uTime * (.55 + aS * .5); q.x += sin(uTime * .5 + aS * 40.) * .6 + uTime * .22; q.z += cos(uTime * .4 + aS * 70.) * .5;
       q = mod(q - uCam + B * .5, B) - B * .5; vec4 mv = viewMatrix * vec4(q + uCam, 1.); float d = -mv.z;
       gl_PointSize = clamp((.018 + aS * .022) * uScale / max(d, .1), 1., 15.); vA = smoothstep(.5, 1.6, d) * smoothstep(17., 9., d) * (.35 + .5 * aS); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(.86, .91, 1., smoothstep(1., .2, d) * vA); }' }));
+    fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(.86, .91, 1., smoothstep(1., .2, d) * vA * .6);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
   m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return u;
 }
 
@@ -277,7 +291,8 @@ async function build() {
   const step = async (pct, text) => { $('bar').style.transform = `scaleX(${pct})`; $('status').textContent = text; await nextFrame(); };
   await step(.08, 'Shovelling the walk');
   route = makeRoute();
-  const mats = buildMaterials(), kit = new Kit(mats, L, glow, solids);
+  film = new Film(renderer, phone);
+  const mats = buildMaterials(reflections(renderer)); mats.leaf = leafMaterial(); const kit = new Kit(mats, L, glow, solids);
   makeSky(); makeTreeline();
   await step(.2, 'Hanging lights on the house');
   buildHome(kit, scene); await nextFrame(); buildHood(kit);
@@ -291,16 +306,16 @@ async function build() {
   L.build(scene);
   shared.uMask.value = groundMask(contacts); shared.uGlow.value = glowMap(glow);
   await step(.85, 'Letting it snow');
-  makeGround(); makePrints(); snowfall = makeSnowfall(); sleigh = makeSleigh(); smoke = makeSmoke();
+  makeGround(); buildMeadow(scene, calm); makePrints(); snowfall = makeSnowfall(); sleigh = makeSleigh(); smoke = makeSmoke();
   await makeDogs();
-  scene.add(new T.HemisphereLight(0x6488cc, 0x35456c, .5));
-  const moon = new T.DirectionalLight(0xa9c2ff, 1.25), c = new T.Vector3(WORLD.cx, 0, WORLD.cz);
+  scene.add(new T.HemisphereLight(0x7189b8, 0x39435a, .5));
+  const moon = new T.DirectionalLight(0xb7c8ee, 1.25), c = new T.Vector3(WORLD.cx, 0, WORLD.cz);
   moon.position.copy(MOON).multiplyScalar(320).add(c); moon.target.position.copy(c); scene.add(moon, moon.target);
   moon.castShadow = true; const sc = moon.shadow.camera; sc.left = -205; sc.right = 205; sc.top = 150; sc.bottom = -150; sc.near = 60; sc.far = 640;
   moon.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); moon.shadow.bias = -.0006; moon.shadow.normalBias = .12;
   resize(); place(0); camera.updateMatrixWorld();
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; forest.showAll();
-  renderer.render(scene, camera); // shadows are drawn once here and kept
+  film.render(scene, camera, 0); // shadows are drawn once here and kept
   await step(1, '');
 }
 
@@ -348,7 +363,7 @@ document.addEventListener('visibilitychange', () => sound.hush(document.hidden))
 
 let dpr = Math.min(devicePixelRatio || 1, phone ? 1.6 : 2);
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); film?.size(Math.floor(w * dpr), Math.floor(h * dpr));
   camera.aspect = w / h; camera.fov = w < h ? 70 : 56; camera.updateProjectionMatrix();
   const s = h * dpr / (2 * Math.tan(camera.fov * Math.PI / 360)); if (L.uniforms) { L.uniforms.uScale.value = s; L.uniforms.uDpr.value = dpr; } if (snowfall) snowfall.uScale.value = s;
 }
@@ -358,7 +373,7 @@ function advance(dt) {
   let moving = 0;
   if (S.mode === 'title') { S.d = 0; place(0); S.yaw += Math.sin(shared.uTime.value * .12) * .035; S.pitch = innerWidth < innerHeight ? -.2 : -.19; }
   else if (S.mode === 'tour') {
-    const end = route.total - S.d; S.speed = lerp(S.speed, Math.min(2.1, end * .4), 1 - Math.exp(-dt * .9)); S.d = Math.min(route.total, S.d + S.speed * dt); moving = S.speed; place(S.d);
+    const end = route.total - S.d; S.speed = lerp(S.speed, Math.min(3.15, end * .5), 1 - Math.exp(-dt * .9)); S.d = Math.min(route.total, S.d + S.speed * dt); moving = S.speed; place(S.d);
     S.lookIdle += dt; if (S.lookIdle > 2.2 && !ptr.size) { const k = Math.exp(-dt * .9); S.oy *= k; S.op *= k; }
     if (S.blend) { const b = S.blend; b.t += dt / 2.2; const k = ss(0, 1, b.t); S.x = lerp(b.x, S.x, k); S.z = lerp(b.z, S.z, k); S.y = lerp(b.y, S.y, k); S.yaw = b.yaw + wrap(S.yaw - b.yaw) * k; S.pitch = lerp(b.pitch, S.pitch, k); if (b.t >= 1) S.blend = null; }
     const stop = [...route.stops].reverse().find(s => s.name && s.d <= S.d + .5); if (stop && stop.name !== S.named) { S.named = stop.name; say(stop.name, stop.name === 'Merry Christmas' ? 60 : 4.5); if (stop.name === 'Merry Christmas') S.ended = true; }
@@ -368,7 +383,7 @@ function advance(dt) {
     S.vx = lerp(S.vx || 0, (-s * f + c * r) * v, 1 - Math.exp(-dt * 8)); S.vz = lerp(S.vz || 0, (-c * f - s * r) * v, 1 - Math.exp(-dt * 8));
     [S.x, S.z] = collide(S.x + S.vx * dt, S.z + S.vz * dt); S.y = lerp(S.y, height(S.x, S.z) + EYE, 1 - Math.exp(-dt * 10));
   }
-  const b0 = S.bob; S.bob += moving * dt * 1.35; if (Math.floor(b0) !== Math.floor(S.bob)) sound.step();
+  const b0 = S.bob; S.bob += moving * dt * (S.mode === 'tour' ? .95 : 1.35); if (Math.floor(b0) !== Math.floor(S.bob)) sound.step();
   const amp = calm ? 0 : Math.min(1, moving / 1.6) * .024;
   camera.position.set(S.x, S.y + Math.abs(Math.sin(S.bob * Math.PI)) * amp, S.z);
   camera.rotation.set(clamp(S.pitch + S.op, -1.3, 1.3), S.yaw + S.oy, 0);
@@ -394,13 +409,13 @@ function tick(now) {
   camera.updateMatrixWorld(); forest.update(camera); L.update(camera, phone); meetDogs(dt, t);
   const st = (t % 80) / 24; sleigh.visible = st > .25 && st < 1.25; if (sleigh.visible) { const a = 2.5 - (st - .25) * 1.5; sleigh.position.set(camera.position.x - Math.sin(a) * 380, 165 + Math.sin(st * 5) * 6, camera.position.z + Math.cos(a) * 380); sleigh.lookAt(camera.position); }
   for (const m of smoke) { const u = (t * .07 + m.userData.o) % 1; m.position.set(3.9 + u * 1.6 + Math.sin(u * 7 + m.userData.o * 9) * .25, height(8, -3) + 7.9 + u * 4.5, 8.74 + u * .8); m.scale.setScalar(.5 + u * 2.4); m.material.opacity = Math.sin(u * 3.14) * .3; m.quaternion.copy(camera.quaternion); }
-  renderer.render(scene, camera);
+  film.render(scene, camera, t);
   // if a phone struggles, trade a little sharpness for smoothness
-  if (raw > 0 && raw < .25) { acc += raw; if (++frames === 50) { const f = acc / 50; slow = f > .026 ? slow + 1 : 0; if (slow >= 2 && dpr > .85) { dpr = Math.max(.85, dpr * .84); slow = 0; resize(); } frames = acc = 0; } }
+  if (raw > 0 && raw < .25) { acc += raw; if (++frames === 50) { const f = acc / 50; slow = f > .026 ? slow + 1 : 0; if (slow >= 4 && film.glow) film.glow = false; else if (slow >= 2 && dpr > .85) { dpr = Math.max(.85, dpr * .84); slow = 0; resize(); } frames = acc = 0; } }
 }
 
 build().then(() => {
   document.body.classList.add('ready'); $('begin').disabled = false;
   renderer.setAnimationLoop(tick);
-  window.xmas = { scene, S, route, L, renderer, forest, advance, height, solids, collide, setMode, dogs, get dpr() { return dpr; }, camera };
+  window.xmas = { scene, S, route, L, renderer, film, forest, advance, height, solids, collide, setMode, dogs, get dpr() { return dpr; }, camera };
 }).catch(e => { console.error(e); document.body.classList.add('nogl'); });

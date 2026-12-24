@@ -41,7 +41,7 @@ export function drawnHeight(x, z) {
   const C = h(1, 1); return C + (B - C) * (1 - u) + (D - C) * (1 - v);
 }
 
-// Tranquility Garden, traced from the park's own plan. Plan pixels to metres, tied to the rock garden path at the moon door.
+// Tranquility Garden, traced from the park's own plan. Plan pixels to metres, tied to the ring path at the moon door.
 export const TG = (px, py) => [-175 + (px - 1255) * 0.029, 170 + (py - 420) * 0.029];
 const to = (px, py, y) => { const [x, z] = TG(px, py); return [x, y, z]; };
 const tg = (w, ...pts) => [w, ...pts.map(p => TG(...p))];
@@ -119,9 +119,9 @@ export const ROUTE = [
   { p: TG(1105, 366), look: to(1255, 418, 1.5) },
   { p: TG(1185, 408), look: to(1300, 417, 1.5), name: 'The moon door' },
   { p: TG(1255, 418) },
-  { p: [-173, 168.4], look: [-162, 1.2, 158] },
-  { p: [-171, 164], look: [-161, 1, 159], name: 'The rock garden' },
-  { p: [-171.5, 153], look: [-160, 1, 160] },
+  { p: [-172, 167.6], look: [-161.5, .9, 159] },
+  { p: [-168.9, 163.4], look: [-161.8, .7, 159], name: 'Indy’s Xmas Cameo' },
+  { p: [-168.8, 155.5], look: [-162, .8, 158.6] },
   { p: [-161, 145], look: [-158, 1, 161] },
   { p: [-143, 136], look: [-126, 1.5, 112] },
   { p: [-124, 116], look: [-122, 3, 50] },
@@ -208,10 +208,16 @@ export const SOLO = [ // px, py, height, type (d = bare hardwood, c = evergreen)
   [603, 305, 9, 'd'], [628, 303, 8, 'd'], [498, 260, 8, 'c'], [445, 215, 9, 'c'], [488, 215, 7, 'd'],
 ];
 
+// Natural garden, 27.4 m (90 ft) south-east of the great tree at [-125, 46]. evergreens: offset x, z, height, kind, lights
+export const MEADOW = { at: [-105.6, 65.4], rx: 7.6, rz: 6, evergreens: [
+  [-1.2, .6, 5.4, 'fir', 'warm'], [1.1, -1.3, 4.3, 'fir', 'cool'], [.9, 1.9, 3.5, 'fir', 'multi'], [-3.3, -1.4, 3.1, 'fir', 'warm'], [-3.6, 2, 2.3, 'fir', 'green'], [3.4, .9, 2.7, 'fir', 'warm'],
+  [3.9, -1.9, 3.4, 'column', 'cool'], [4.7, -1.2, 2.8, 'column', 'cool'], [-5.4, .2, 1.7, 'fir', 'cool'], [-.9, 3.9, 1.8, 'fir', 'warm'], [-1.2, -3.4, 2, 'fir', 'red'], [5.6, 2.1, 1.5, 'fir', 'multi'],
+] };
+
 export const DOGS = [ // h = height in metres, hat = [x, y, width] as fractions of the photo
   { id: 'nilla', name: 'Nilla', at: [-79, 66], h: 0.86, sink: 0.12, hat: [0.72, 0.03, 0.36], where: 'nose-deep in a drift at the edge of the meadow' },
   { id: 'otto', name: 'Otto', at: [-240, 41], h: 0.72, sink: 0.05, hat: [0.6, 0.05, 0.42], where: 'keeping watch in the garden behind the gazebo' },
   { id: 'abbey', name: 'Abbey', at: [-108, -14], h: 0.92, sink: 0.04, hat: [0.75, 0.05, 0.3], where: 'out on patrol below the museum' },
   { id: 'river', name: 'River', at: [-223.6, 203.4], h: 0.98, sink: 0.04, hat: [0.47, 0.04, 0.5], where: 'sitting politely beside the labyrinth' },
-  { id: 'indy', name: 'Indy', at: [-163, 159], h: 0.74, sink: 0.1, hat: [0.41, 0.05, 0.3], where: 'holding court in the rock garden' },
+  { id: 'indy', name: 'Indy', at: [-163, 159], h: 0.74, sink: 0.1, hat: [0.41, 0.05, 0.3], where: 'guarding Santa’s sleigh' },
 ];

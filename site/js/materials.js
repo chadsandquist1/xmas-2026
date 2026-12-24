@@ -99,7 +99,8 @@ const VERT_POS = `
   vWPos = (modelMatrix * wp4).xyz;`;
 
 // Adds coloured light spill to any standard material. snowTop frosts upward faces.
-export function lit(mat, { spill = 1, snowTop = 0, ground = false } = {}) {
+// leaf breaks the light into pools the way a string of bulbs does; bark cuts fissures; the rest get wear and fine grain.
+export function lit(mat, { spill = 1, snowTop = 0, ground = false, leaf = false, bark = false, grain = .3 } = {}) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
@@ -109,6 +110,16 @@ export function lit(mat, { spill = 1, snowTop = 0, ground = false } = {}) {
       uniform sampler2D uGlow, uMask, uRelief; uniform vec4 uWorld; uniform float uTime;
       vec3 gMask; float gSnow;
       float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`);
+    if (!ground) {
+      s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        ${bark ? `vec4 dT = texture2D(uRelief, vec2((vWPos.x + vWPos.z * .83) * 1.15, vWPos.y * .2)), dU = texture2D(uRelief, vec2((vWPos.x - vWPos.z * .9) * 3.1, vWPos.y * .55));
+        float fis = smoothstep(.34, .62, dT.b * .6 + dU.b * .4); diffuseColor.rgb *= mix(.42, 1.35, fis);`
+        : `vec2 dP = vec2(vWPos.x + vWPos.y * .62 + vWPos.z * .21, vWPos.z + vWPos.y * .71 - vWPos.x * .31);
+        vec4 dT = texture2D(uRelief, dP * .19), dU = texture2D(uRelief, dP * ${leaf ? '.6' : '1.9'});
+        ${leaf ? '' : 'diffuseColor.rgb *= .8 + .24 * dT.b + .16 * dU.b;'}`}`);
+      if (!leaf) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec2 q = (dU.rg - .5) * ${(bark ? 1.5 : grain).toFixed(2)} + (dT.rg - .5) * ${(bark ? 1.1 : grain * .6).toFixed(2)}; normal = normalize(normal + (viewMatrix * vec4(q.x, ${bark ? '0.' : 'q.y * .5'}, q.y, 0.)).xyz); }`);
+    }
     if (ground) {
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `
         vec2 muv = (vWPos.xz - uWorld.xy) / uWorld.zw; muv.y = 1. - muv.y;
@@ -117,21 +128,24 @@ export function lit(mat, { spill = 1, snowTop = 0, ground = false } = {}) {
         float road = smoothstep(.15, .75, gMask.g + (rA.b - .5) * .5);
         float bare = road * smoothstep(.44, .62, rA.b * .55 + rB.b * .45 + (gMask.g - .8) * .22);
         gSnow = 1. - bare;
-        vec3 snowC = mix(vec3(.80, .86, .95), vec3(.62, .68, .78), smoothstep(.1, .8, gMask.r) * .55 + road * .4);
-        snowC *= .93 + .14 * rB.b;
+        vec4 rC = texture2D(uRelief, vWPos.xz * 1.9); float nearby = smoothstep(26., 4., length(cameraPosition - vWPos));
+        vec3 snowC = mix(vec3(.84, .87, .92), vec3(.62, .66, .73), smoothstep(.1, .8, gMask.r) * .55 + road * .4);
+        snowC *= (.84 + .2 * rB.b + .12 * rA.b) * mix(1., .86 + .28 * rC.b, nearby);
         diffuseColor.rgb = mix(snowC, vec3(.045, .05, .06), bare * .85);
         diffuseColor.rgb *= 1. - gMask.b * .6;`)
         .replace('#include <normal_fragment_maps>', `
-        vec2 sl = (rA.rg - .5) * .75 * (1. - road * .6) + (rB.rg - .5) * (.42 + .5 * smoothstep(.1, .8, gMask.r));
+        vec2 sl = (rA.rg - .5) * .75 * (1. - road * .6) + (rB.rg - .5) * (.42 + .5 * smoothstep(.1, .8, gMask.r)) + (rC.rg - .5) * .5 * nearby;
         normal = normalize(normal + (viewMatrix * vec4(sl.x, 0., sl.y, 0.)).xyz);`);
     } else if (snowTop) {
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        float upw = dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
+        float upw = dot(${bark ? 'normal' : 'nonPerturbedNormal'}, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82, .88, .96), smoothstep(${(1 - snowTop).toFixed(2)}, ${(1.12 - snowTop).toFixed(2)}, upw));`);
     }
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
       vec2 guv = (vWPos.xz - uWorld.xy) / uWorld.zw; guv.y = 1. - guv.y;
       vec3 spill = texture2D(uGlow, guv).rgb * ${(spill * 1.0).toFixed(2)} * exp(-max(vWPos.y - 1.5, 0.) * .13);
+      ${leaf ? 'spill *= mix(.3, 1.9, smoothstep(.34, .72, dT.b * .5 + dU.b * .5));' : ''}
+      ${ground ? '' : 'spill /= 1. + .45 * max(spill.r, max(spill.g, spill.b));'} // walls beside many bulbs keep their detail
       outgoingLight += diffuseColor.rgb * spill;
       ${ground ? `
       float dist = length(cameraPosition - vWPos);
@@ -142,15 +156,15 @@ export function lit(mat, { spill = 1, snowTop = 0, ground = false } = {}) {
       outgoingLight += step(.93, hs) * dot1 * tw * gSnow * smoothstep(8.5, 2.5, dist) * (vec3(.35, .42, .55) + spill * 2.2);` : ''}
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `lit${spill}|${snowTop}|${ground}`;
+  mat.customProgramCacheKey = () => `lit${spill}|${snowTop}|${ground}|${leaf}|${bark}|${grain}`;
   return mat;
 }
 
 const speckle = (g, w, h, n, cols, r, s) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[(r() * cols.length) | 0]; g.fillRect(r() * w, r() * h, s * (.5 + r()), s * (.5 + r())); } };
 
-export function buildMaterials() {
+export function buildMaterials(env) {
   const r = rng(11);
-  const std = (o, l) => lit(new T.MeshStandardMaterial({ roughness: .85, vertexColors: true, ...o }), l);
+  const std = (o, l) => lit(new T.MeshStandardMaterial({ roughness: .85, vertexColors: true, ...(o.map ? { bumpMap: o.map, bumpScale: 2.5 } : {}), ...o }), l);
   // one repeat = 1.2 m
   const brick = tex(canvas(256, 256, (g, w, h) => {
     g.fillStyle = '#c9c9c7'; g.fillRect(0, 0, w, h);
@@ -196,14 +210,15 @@ export function buildMaterials() {
   const pavers = tex(canvas(256, 256, (g, w, h) => { g.fillStyle = '#5d5750'; g.fillRect(0, 0, w, h); for (let y = 0; y < 12; y++) for (let x = -1; x < 7; x++) { const v = 150 + r() * 46 | 0; g.fillStyle = `rgb(${v},${v * .9 | 0},${v * .8 | 0})`; g.fillRect(x * w / 6 + (y % 2) * w / 12 + 1.5, y * h / 12 + 1.5, w / 6 - 3, h / 12 - 3); } dusting(g, w, h, 760); }), { repeat: true, aniso: 8 });
   return {
     solid: std({}), frosted: std({}, { snowTop: .35 }),
-    snow: std({ roughness: .95, vertexColors: true }),
+    snow: std({ roughness: .95, vertexColors: true }, { grain: .75 }),
+    gloss: lit(new T.MeshStandardMaterial({ roughness: .16, metalness: .55, vertexColors: true, envMap: env, envMapIntensity: 1.5 }), { grain: 0, spill: .7 }),
     brick: std({ map: brick }), stone: std({ map: stone }), siding: std({ map: siding }), shingle: std({ map: shingle }),
     wood: std({ map: wood }, { snowTop: .3 }), wicker: std({ map: wicker }),
     concrete: std({ map: concrete }, { spill: 1.1 }), pavers: std({ map: pavers }, { spill: 1.1 }),
-    glow: new T.MeshBasicMaterial({ vertexColors: true }),
-    window: new T.MeshBasicMaterial({ map: tex(windowArt(false)) }),
-    picture: new T.MeshBasicMaterial({ map: tex(windowArt(true)) }), giant: new T.MeshBasicMaterial({ map: tex(giantTreeArt()) }),
-    ice: std({ roughness: .15, transparent: true, opacity: .42, depthWrite: false }, { spill: 2.4 }),
+    glow: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(2, 1.9, 1.7) }),
+    window: new T.MeshBasicMaterial({ map: tex(windowArt(false)), color: new T.Color(1.5, 1.4, 1.3) }),
+    picture: new T.MeshBasicMaterial({ map: tex(windowArt(true)), color: new T.Color(1.4, 1.35, 1.3) }), giant: new T.MeshBasicMaterial({ map: tex(giantTreeArt()), color: new T.Color(1.4, 1.35, 1.3) }),
+    ice: std({ roughness: .12, envMap: env, envMapIntensity: 1.6, transparent: true, opacity: .3, depthWrite: false }, { spill: 1.1 }),
   };
 }
 

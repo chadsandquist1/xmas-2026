@@ -1,10 +1,11 @@
 // Everything built by people: the house and yard, the neighbours, the museum, gazebo, fountain and displays.
 import * as T from '../vendor/three.min.js';
-import { LOT, drawnHeight, height, rng, HOUSES, GARDEN, TG, WALKS, PLAZA, PATHS, LAWN_N, onConcrete } from './layout.js';
+import { LOT, drawnHeight, height, rng, HOUSES, GARDEN, MEADOW, TG, WALKS, PLAZA, PATHS, LAWN_N, onConcrete } from './layout.js';
 import { canvas, tex, lit } from './materials.js';
 import { PALETTES, SPILL } from './lights.js';
 import { buildHouse } from './house.js';
 import { buildFountain } from './fountain.js';
+import { buildSleigh } from './sleigh.js';
 
 const V = new T.Vector3();
 export class Kit {
@@ -23,6 +24,16 @@ export class Kit {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
     (this.bins[this.zone + '|' + mat] ||= []).push(g);
     return this;
+  }
+  // evergreen sprigs: each entry is [x, y, z, direction x, y, z, length], leaning out from whatever they decorate
+  sprigs(list, r) {
+    const p = [], n = [], uv = [], a = new T.Vector3(), b = new T.Vector3(), w = new T.Vector3();
+    for (const [x, y, z, dx, dy, dz, L] of list) {
+      a.set(dx + (r() - .5) * .8, dy + (r() - .5) * .8, dz + (r() - .5) * .8).normalize(); b.crossVectors(a, w.set(r() - .5, r() - .5, r() - .5)).normalize().multiplyScalar(L * .4); a.multiplyScalar(L);
+      for (const [u, v] of [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]) { p.push(x + a.x * u + b.x * v, y + a.y * u + b.y * v, z + a.z * u + b.z * v); n.push(dx * .7, dy * .7 + .5, dz * .7); uv.push(.6 + u * .38, .46 + v * .15); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    return this.add('leaf', g, 0, 0, 0);
   }
   box(mat, w, h, d, x, y, z, color, rx, ry, rz, uvs = 1 / 1.2) {
     const g = new T.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
@@ -72,7 +83,8 @@ export class Kit {
 
 const icicles = (k, x, y, z0, z1, r) => { for (let z = z0; z < z1; z += .24) { const n = 2 + (r() * 4 | 0); for (let i = 0; i < n; i++) k.bulb(x, y - .1 - i * .14, z, PALETTES.cool[i % 3], .13, 1); } };
 const wreath = (k, x, y, z, R) => {
-  k.add('solid', new T.TorusGeometry(R, R * .3, 7, 18), x, y, z, 0x1f4a2a, 0, Math.PI / 2, 0);
+  k.add('solid', new T.TorusGeometry(R, R * .3, 7, 18), x, y, z, 0x12241a, 0, Math.PI / 2, 0);
+  const q = rng(Math.round(z * 50 + y * 9)); k.sprigs(Array.from({ length: 130 }, (_, i) => { const a = i / 130 * 6.283, o = q() * 2 - 1; return [x + R * .12, y + Math.sin(a) * R, z + Math.cos(a) * R, .5, Math.sin(a) * o - Math.cos(a) * .7, Math.cos(a) * o + Math.sin(a) * .7, R * .5]; }), q);
   k.box('solid', .08, R * .4, R * .75, x + .1, y - R * .95, z, 0xb3121b);
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; k.bulb(x + R * .3, y + Math.sin(a) * R, z + Math.cos(a) * R, PALETTES.warm[i % 3], .1); }
 };
@@ -81,9 +93,23 @@ const rock = (s, r) => { const g = new T.SphereGeometry(s, 11, 8), p = g.attribu
 // clipped juniper: rough all over, so snow only settles on the tufts
 const leafy = (s, r) => { const g = new T.SphereGeometry(s, 26, 16), p = g.attributes.position, o = r() * 9; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / s, y = p.getY(i) / s, z = p.getZ(i) / s, q = 1 + .09 * Math.sin(x * 13 + o) * Math.sin(z * 12 + y * 9) + .07 * Math.sin(x * 25 + y * 21) * Math.sin(z * 23 + o) + .06 * Math.sin(x * 4 + z * 5 + o); p.setXYZ(i, x * s * q * 1.15, y * s * q * .72, z * s * q * 1.15); } g.computeVertexNormals(); return g; };
 const topiary = (w, h, r) => { const g = new T.ConeGeometry(w, h, 18, 12), p = g.attributes.position, o = r() * 9; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 1 + .16 * Math.sin(y * 34 / h + Math.sin(Math.atan2(z, x) * 5 + o)) + .08 * Math.sin(Math.atan2(z, x) * 9 + y * 20); p.setX(i, x * q); p.setZ(i, z * q); } g.computeVertexNormals(); return g; };
+// real sprigs over a dark heart
+const foliageBall = (k, x, y, z, s, r) => {
+  const core = leafy(s * .8, r); k.add('solid', core, x, y, z, 0x0e1a12);
+  const n = Math.round(260 + 620 * s), p = [], nn = [], uv = [], U = new T.Vector3(0, 1, 0), d = new T.Vector3(), o = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), w = new T.Vector3();
+  for (let i = 0; i < n; i++) {
+    const e = Math.asin(r() * 1.15 - .15), t = i * 2.4; d.set(Math.cos(t) * Math.cos(e), Math.sin(e), Math.sin(t) * Math.cos(e));
+    o.set(d.x * s * .78, d.y * s * .5, d.z * s * .78); a.copy(d).addScaledVector(U, .25 + r() * .5); a.x += (r() - .5) * 1.7; a.y += (r() - .5) * .9; a.z += (r() - .5) * 1.7; a.normalize();
+    const L = (.15 + .1 * s) * (.7 + r() * .6); o.multiplyScalar(1 + r() * .22); b.crossVectors(a, w.set(r() - .5, r() - .5, r() - .5)).normalize(); a.multiplyScalar(L); b.multiplyScalar(L * .4);
+    const c = [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]; for (const [u, v] of c) { p.push(o.x + a.x * u + b.x * v, o.y + a.y * u + b.y * v, o.z + a.z * u + b.z * v); nn.push(d.x * .7, d.y * .7 + .5, d.z * .7); uv.push(.6 + u * .38, .46 + v * .15); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.userData.shade = (X, Y, Z) => .3 + .7 * Math.min(1, Math.max(0, (Math.hypot(X, Y * 1.5, Z) / s - .7) * 2.2));
+  k.add('leaf', g, x, y, z, 0xffffff);
+};
 const shrub = (k, x, z, s, pal, r) => {
-  const y = height(x, z), g = leafy(s, r);
-  k.add('frosted', g, x, y + s * .38, z, 0x33583f);
+  const y = height(x, z);
+  foliageBall(k, x, y + s * .38, z, s, r);
   for (let i = 0; i < 46 * s; i++) { const a = r() * 6.28, e = r() * 1.35, c = Math.cos(e); k.bulb(x + Math.cos(a) * c * s * 1.2, y + s * .38 + Math.sin(e) * s * .77, z + Math.sin(a) * c * s * 1.2, PALETTES[pal][i % PALETTES[pal].length], .15); }
   k.spill(x, z, s * 3.4, SPILL[pal], .45);
 };
@@ -178,7 +204,7 @@ export function buildHome(k, scene) {
   // swing under its frame
   k.at(-58, y(-58, -5.6), -5.6, 0, () => { for (const z of [-1.1, 1.1]) for (const x of [-.4, .4]) k.box('wood', .11, 2.1, .11, x, 1.05, z, 0x9c7a52); for (const x of [-.4, .4]) k.box('wood', .1, .16, 2.7, x, 2.1, 0, 0x9c7a52).snow(.16, .1, 2.7, x, 2.23, 0); k.box('wood', .45, .06, 1.6, 0, .55, 0, 0xb06a3c).box('wood', .05, .5, 1.6, -.24, .82, 0, 0xb06a3c).snow(.42, .13, 1.55, .02, .64, 0); for (const z of [-.75, .75]) k.bar('solid', [0, .6, z], [0, 2.1, z], .025, 0x222222); k.string([.45, 2, -1.3], [.45, 2, 1.3], 'warm', { gap: .13 }); k.solid(0, 0, .6, 1.4).spill(1, 0, 4, SPILL.warm, .5); });
   // playset with the yellow slide
-  k.at(-50.5, y(-50.5, 8.2), 8.2, 0, () => {
+  k.at(-50.5, y(-50.5, 8.2), 8.2, 25 * Math.PI / 180, () => {
     for (const x of [-.8, .8]) for (const z of [-.8, .8]) k.box('wood', .12, 2.9, .12, x, 1.45, z, 0x7a4f33);
     k.box('wood', 1.7, .08, 1.7, 0, 1.45, 0, 0x7a4f33).snow(1.6, .15, 1.6, 0, 1.55, 0).add('solid', new T.ConeGeometry(1.5, 1, 4), 0, 3.3, 0, 0x1f4a3c, 0, Math.PI / 4, 0).add('snow', new T.ConeGeometry(1.3, .85, 4), 0, 3.48, 0, 0xdfe8f5, 0, Math.PI / 4, 0);
     k.box('solid', 2.6, .06, .6, 1.95, .8, .3, 0xf0b51e, 0, 0, -.58).box('solid', 2.6, .22, .05, 1.95, .88, 0, 0xf0b51e, 0, 0, -.58).box('solid', 2.6, .22, .05, 1.95, .88, .6, 0xf0b51e, 0, 0, -.58);
@@ -310,9 +336,12 @@ export function buildPark(k) {
   }
   // raised timber beds, asleep for the winter
   for (const [x, z, w, d] of [[-250, 33, 9, 7], [-251, 110, 11, 9]]) for (const q of [-1, 0, 1]) { const bx = x + q * w / 3, h = height(bx, z); k.box('wood', w / 3 - .8, .5, d, bx, h + .2, z, 0x7a5f45).snow(w / 3 - .7, .26, d + .1, bx, h + .52, z).solid(bx, z, w / 6 - .3, d / 2); }
-  // rock garden
-  for (let i = 0; i < 34; i++) { const a = r() * 6.28, q = 2 + r() * 5, x = -162 + Math.cos(a) * q, z = 158 + Math.sin(a) * q; if (Math.hypot(x + 163, z - 159) < 1.5) continue; const s = .2 + r() * .3, g = rock(s, r); k.add('frosted', g, x, height(x, z) + s * .2, z, [0x7d6f60, 0x8d8374, 0x6e6a66][i % 3], 0, r() * 3, 0); }
-  for (let i = 0; i < 5; i++) { const a = i * 1.26 + .4; shrub(k, -162 + Math.cos(a) * 4.6, 158 + Math.sin(a) * 4.6, .7, ['blue', 'cool', 'green', 'cool', 'blue'][i], r); }
+  // Santa's sleigh, with Indy sitting beside it
+  buildSleigh(k, -160.6, height(-160.6, 160.4), 160.4, Math.PI / 2, deer);
+  // natural garden south-east of the great tree: low junipers, boulders and soft light under the grasses
+  { const [cx, cz] = MEADOW.at; for (const [dx, dz, s, pal] of [[-4.6, -2.6, .55, 'warm'], [2.4, 3.4, .6, 'warm'], [5.2, .4, .45, 'cool'], [-2.6, 3.4, .5, 'multi'], [.2, -3, .5, 'warm']]) shrub(k, cx + dx, cz + dz, s, pal, r);
+    for (const [dx, dz, s] of [[-4.9, 1.7, .5], [-4.3, 2.5, .3], [2.6, -3.3, .55], [3.4, -3.5, .32], [4.4, 3, .42], [-.4, 4.9, .34]]) k.add('frosted', rock(s, r), cx + dx, height(cx + dx, cz + dz) + s * .2, cz + dz, 0x7d7468, 0, r() * 3, 0).solid(cx + dx, cz + dz, s, s * .8);
+    for (const [dx, dz] of [[-2.2, -.6], [2.2, .3], [0, 2.9], [-4.4, .8], [3.2, -2.6]]) k.spill(cx + dx, cz + dz, 3.4, SPILL.warm, .55); }
   // deer grazing in the meadow, and one by the pines
   deer(k, -97, 58, 2.4, 1.15); deer(k, -94.5, 61, 2.9, .9); deer(k, -99.5, 63, 1.7, 1); deer(k, -150, 24, 1.1, 1.15); deer(k, -146.5, 27.5, 2.1, .9); deer(k, -196, 141, .2, 1);
   snowman(k, -103.5, 49.5, .5); snowman(k, 12.6, 9.6, -.45);
@@ -359,7 +388,7 @@ export function buildGarden(k) {
       if (i % 5 === 0) for (const q of [262, 328]) { const P = on(a, q); k.box('wood', .16, 2.6, .16, P[0], y + 1.3, P[1], 0x9b7a56, 0, -a, 0); for (let j = 0; j < 26; j++) k.bulb(P[0] + Math.cos(j) * .13, y + .6 + j * .078, P[1] + Math.sin(j) * .13, PALETTES.warm[j % 3], .2); }
     }
     const M = on(.65, 296); k.spill(M[0], M[1], 7, SPILL.warm, .9); }
-  // moon door: a ring in the wall you step through on the way to the rock garden
+  // moon door: a ring in the wall you step through on the way to Santa's sleigh
   { const [x, y, z] = at(G.moon); k.add('brick', new T.TorusGeometry(1.42, .2, 8, 40), x, y + 1.3, z, 0xa8a298, 0, Math.PI / 2, 0); k.add('snow', new T.TorusGeometry(1.6, .08, 6, 24, 2), x, y + 1.32, z, 0xe6eefa, 0, Math.PI / 2, 0).snow(.5, .5, .9, x, y + .1, z - 1.75).snow(.5, .5, .9, x, y + .1, z + 1.75);
     for (const [q, pal, off] of [[1.24, 'cool', 0], [1.42, 'cool', .24], [1.42, 'cool', -.24]]) for (let i = 0; i < 96; i++) { const a = i / 96 * 6.2832; if (Math.sin(a) * q < -1.2) continue; k.bulb(x + off, y + 1.3 + Math.sin(a) * q, z + Math.cos(a) * q, PALETTES[pal][i % 3], .26, 2, Math.abs(a - Math.PI / 2) * 1.2); }
     k.spill(x, z, 6, '#a9c4f2', .8).solid(x, z - 1.75, .3, .3).solid(x, z + 1.75, .3, .3); }
@@ -372,4 +401,4 @@ export function buildGarden(k) {
   for (let i = 1; i < edge.length; i++) for (const t of [0, .5]) { const [x, y, z] = at([edge[i - 1][0] + (edge[i][0] - edge[i - 1][0]) * t + 22, edge[i - 1][1] + (edge[i][1] - edge[i - 1][1]) * t + 22]); k.cyl('ice', .13, .11, .24, x, y + .1, z, 0xffe0b0, 9).bulb(x, y + .13, z, '#ffb65c', .5).spill(x, z, 2.4, '#ff9a3c', .5); }
 }
 
-function shrubLocal(k, x, z, s, pal, r) { const g = leafy(s, r); k.add('frosted', g, x, s * .3 - .3, z, 0x33583f); for (let i = 0; i < 30; i++) { const a = r() * 6.28, e = r() * 1.3; k.bulb(x + Math.cos(a) * Math.cos(e) * s * 1.2, s * .3 - .3 + Math.sin(e) * s * .77, z + Math.sin(a) * Math.cos(e) * s * 1.2, PALETTES[pal][i % 2], .15); } k.spill(x, z, 2.6, SPILL[pal], .5); }
+function shrubLocal(k, x, z, s, pal, r) { foliageBall(k, x, s * .3 - .3, z, s, r); for (let i = 0; i < 30; i++) { const a = r() * 6.28, e = r() * 1.3; k.bulb(x + Math.cos(a) * Math.cos(e) * s * 1.2, s * .3 - .3 + Math.sin(e) * s * .77, z + Math.sin(a) * Math.cos(e) * s * 1.2, PALETTES[pal][i % 2], .15); } k.spill(x, z, 2.6, SPILL[pal], .5); }

@@ -3,31 +3,28 @@ import * as T from '../vendor/three.min.js';
 import { rng, height } from './layout.js';
 import { canvas, tex, lit } from './materials.js';
 
+// One bough: a stem, side shoots, twigs on those, and needles about 4 cm long on a full-size tree, with snow lying in clumps.
+let boughTex;
 function boughTexture() {
+  if (boughTex) return boughTex;
   const r = rng(21);
-  return tex(canvas(512, 512, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
+  return boughTex = tex(canvas(1024, 1024, (g, w, h) => {
     g.lineCap = 'round';
-    const mid = h * .54, needle = (x, y, a, len, c) => { g.strokeStyle = c; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); };
-    const greens = ['#16301f', '#1f4229', '#2a5535', '#34633f', '#22483a'];
-    const twig = (x0, y0, ang, len) => {
-      g.lineWidth = 3; g.strokeStyle = '#3a2a1c'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len); g.stroke();
-      g.lineWidth = 2.6;
-      for (let t = 0; t < 1; t += 2.2 / len) for (const s of [-1, 1])
-        needle(x0 + Math.cos(ang) * len * t, y0 + Math.sin(ang) * len * t, ang + s * (.55 + r() * .4), 15 + r() * 9, greens[(r() * 5) | 0]);
-    };
-    const twigs = [];
-    for (let x = 14; x < w - 60; x += 21) for (const s of [-1, 1]) twigs.push([x, mid, s * (.72 - x / w * .25) + (r() - .5) * .12, (1 - (x / w) ** 1.6 * .8) * h * .5 * (.8 + r() * .2) * Math.min(1, .45 + x / 130)]);
-    twigs.push([0, mid, 0, w * .95]);
-    twigs.forEach(t => twig(...t));
-    for (const [x, y, a, len] of twigs) for (let t = .1; t < .95; t += 4.5 / len) { // snow caught along each twig
-      if (Math.sin(t * 9 + x * .13 + a * 5) + r() * 1.3 < .35) continue;
-      g.lineWidth = 2.2 + r() * 2.4;
-      for (const s of [-1, 1]) needle(x + Math.cos(a) * len * t, y + Math.sin(a) * len * t, a + s * (.35 + r() * .5), 6 + r() * 12, ['#a9bcd8', '#d3e0f3', '#eef4ff'][(r() * 3) | 0]);
-    }
-    g.fillStyle = '#3b2c20'; g.fillRect(0, 0, w, 26); // strip used by the trunk
-    for (let i = 0; i < 90; i++) { g.fillStyle = r() < .5 ? '#2a1e15' : '#574434'; g.fillRect(r() * w, 0, 2, 26); }
-  }), { aniso: 4 });
+    const mid = h * .54, greens = ['#14261a', '#1c3623', '#27472e', '#33583a', '#1d3a30', '#45684a'], batch = greens.map(() => []), sticks = [], tips = [];
+    const needles = (x, y, a, len) => { for (let t = 0; t < len; t += 3.4) for (const s of [-1, 1]) { const b = a + s * (.5 + r() * .5), L = (8 + r() * 6) * (1 - t / len * .35), X = x + Math.cos(a) * t, Y = y + Math.sin(a) * t; batch[r() * 6 | 0].push(X, Y, X + Math.cos(b) * L, Y + Math.sin(b) * L); } tips.push([x, y, a, len]); sticks.push([x, y, a, len, 1.6]); };
+    const shoot = (x, y, a, len) => { sticks.push([x, y, a, len, 3.4]); needles(x + Math.cos(a) * len * .25, y + Math.sin(a) * len * .25, a, len * .75);
+      for (let t = 14, s = 1; t < len - 10; t += 17 + r() * 8, s = -s) needles(x + Math.cos(a) * t, y + Math.sin(a) * t, a + s * (.62 + r() * .25), Math.min(78, (len - t) * .5 + 20) * (.75 + r() * .4)); };
+    for (let x = 12, s = 1; x < w - 70; x += 27 + r() * 11, s = -s) shoot(x, mid, s * (.86 - x / w * .3) + (r() - .5) * .16, (1 - (x / w) ** 1.7 * .82) * h * .47 * (.7 + r() * .34) * Math.min(1, .5 + x / 300));
+    shoot(w * .55, mid, 0, w * .42); sticks.push([0, mid, 0, w * .9, 7]);
+    g.strokeStyle = '#33261a'; for (const [x, y, a, len, wd] of sticks) { g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); }
+    g.lineWidth = 1.9; batch.forEach((q, i) => { g.strokeStyle = greens[i]; g.beginPath(); for (let j = 0; j < q.length; j += 4) { g.moveTo(q[j], q[j + 1]); g.lineTo(q[j + 2], q[j + 3]); } g.stroke(); });
+    // snow lies along the shoots in broken lumps, blue-grey below and white on top
+    for (const [c, dx, dy, k] of [['rgba(120,138,170,.85)', 2, 2.5, 1.05], ['rgba(206,217,234,.95)', 0, 0, .9], ['#f3f6fb', -1, -1.6, .55]]) { const q = rng(33); g.fillStyle = c; g.beginPath();
+      for (const [x, y, a, len] of tips) { if (q() < .34) continue; const from = q() * .4; for (let t = len * from; t < len * .96; t += 5) { const u = q(), v = q(), patch = .55 * (Math.sin((x + Math.cos(a) * t) * .083) + Math.sin((y + Math.sin(a) * t) * .071 + x * .023)), R = (1.4 + u * 3.2) * k * (1 + Math.max(0, patch) * .75); if (v < .42 - patch * .3) continue; const X = x + Math.cos(a) * t + (u - .5) * 9 + dx, Y = y + Math.sin(a) * t + (v - .5) * 9 + dy; g.moveTo(X + R, Y); g.ellipse(X, Y, R * 1.3, R * .8, a, 0, 6.3); } }
+      g.fill(); }
+    g.fillStyle = '#3b2c20'; g.fillRect(0, 0, w, 52); // strip used by the trunk
+    for (let i = 0; i < 260; i++) { g.fillStyle = r() < .5 ? '#2a1e15' : '#574434'; g.fillRect(r() * w, 0, 1 + r() * 3, 52); }
+  }), { aniso: 8 });
 }
 
 function twigTexture() {
@@ -68,13 +65,13 @@ function evergreen(seed, shape, low, tiny) {
     const u = (b + .5) / N, t = column ? u : 1 - (1 - u) ** .78, prof = column ? columnProfile(t) : firProfile(t);
     const y = (column ? -.03 : .075) + t * (column ? .975 : .885) + (r() - .5) * .02, a = b * 2.39996 + (r() - .5) * .5;
     const len = column ? .135 * prof * (.85 + r() * .25) + .012 : .235 * prof * (.74 + r() * .36) + .012, wid = (column ? .075 : Math.max(.034, len * .62)) * big;
-    const ca = Math.cos(a), sa = Math.sin(a), rise = column ? .45 : -.16 + .62 * t ** 2 + (r() - .5) * .16, roll = (r() - .5) * .5, ids = [];
+    const ca = Math.cos(a), sa = Math.sin(a), rise = column ? .45 : -.16 + .62 * t ** 2 + (r() - .5) * .16, roll = (r() - .5) * (column ? 1.5 : .5), own = .62 + .76 * ((b * .7548) % 1), lap = column ? .3 * ((b * .5698) % 1) : 0, ids = [];
     for (let i = 0; i <= along; i++) {
       const s = i / along, out = .003 + len * s, dy = rise * len * s - (column ? 0 : .3 * len * s * s * (1 - t) - .12 * len * s ** 3);
       for (let j = -1; j <= 1; j++) {
         const side = j * wid * .5, fold = -Math.abs(j) * wid * (column ? .15 : .24) + j * roll * wid * .5;
         const nx = ca * .8 - sa * j * .4, nz = sa * .8 + ca * j * .4, ny = .6, m = Math.hypot(nx, ny, nz);
-        ids.push(G.v(ca * out - sa * side, y + dy + fold, sa * out + ca * side, nx / m, ny / m, nz / m, s, .04 + (j + 1) * .43, .34 + .66 * s ** .9));
+        ids.push(G.v(ca * out - sa * side, y + dy + fold, sa * out + ca * side, nx / m, ny / m, nz / m, lap + s * (1 - lap), .04 + (j + 1) * .43, (.34 + .66 * s ** .9) * own));
       }
     }
     for (let i = 0; i < along; i++) for (let j = 0; j < 2; j++) { const q = ids[0] + i * 3 + j; G.i.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); }
@@ -88,7 +85,9 @@ function evergreen(seed, shape, low, tiny) {
 // Canvas edges fade through black; dividing by coverage restores the leaf colour.
 function cleanEdges(mat) {
   const base = mat.onBeforeCompile;
-  mat.onBeforeCompile = s => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb /= clamp(diffuseColor.a, .2, 1.);'); };
+  mat.onBeforeCompile = s => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    diffuseColor.rgb /= clamp(diffuseColor.a, .2, 1.);
+    { vec2 tx = vMapUv * 1024.; float mip = max(0., .5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx))))); diffuseColor.a *= 1. + mip * .22; } // fine needles would otherwise vanish with distance`); };
   const key = mat.customProgramCacheKey(); mat.customProgramCacheKey = () => key + 'edges';
   return mat;
 }
@@ -135,13 +134,15 @@ function hardwood(seed, low) {
 
 const M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
 
+const foliage = (map, spill) => cleanEdges(lit(new T.MeshLambertMaterial({ map, alphaTest: .3, alphaToCoverage: true, side: T.DoubleSide, vertexColors: true }), { spill, leaf: true }));
+export const leafMaterial = () => foliage(boughTexture(), 1.3);
+
 export class Forest {
   // trees: {x, z, h, kind: 'fir'|'column'|'bare', yaw, tint, wide}
   constructor(scene, trees, nearDist, midDist) {
     this.near = nearDist; this.mid = midDist;
-    const foliage = (map, spill) => cleanEdges(lit(new T.MeshLambertMaterial({ map, alphaTest: .3, side: T.DoubleSide, vertexColors: true }), { spill }));
     const bough = foliage(boughTexture(), 1.5), twig = foliage(twigTexture(), .9);
-    const bark = lit(new T.MeshLambertMaterial({ color: 0x4a4541, vertexColors: true }), { spill: .95, snowTop: .42 });
+    const bark = lit(new T.MeshLambertMaterial({ color: 0x4a4541, vertexColors: true }), { spill: .95, snowTop: .42, bark: true });
     this.sets = [];
     this.anchors = [];
     const add = (kind, variant, parts) => {

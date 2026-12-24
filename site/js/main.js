@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.min.js';
-import { RUNS, GRID, LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, MEADOW, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
+import { RUNS, GRID, LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DEER, DOGS, GARDEN, MEADOW, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
 import { canvas, tex, groundMask, glowMap, lit, shared, buildMaterials } from './materials.js';
 import { Forest, leafMaterial } from './trees.js';
 import { Lights, PALETTES, SPILL, dressTree } from './lights.js';
@@ -11,6 +11,7 @@ import { Film, reflections } from './camera.js';
 import { buildSouth } from './south.js';
 import { buildMeadow } from './meadow.js';
 import { buildFire, buildSledders } from './people.js';
+import { buildDeer } from './deer.js';
 import { buildNutcracker, puffMaterial } from './nutcracker.js';
 import { Sound } from './audio.js';
 
@@ -34,7 +35,7 @@ const solids = [], glow = [];
 let film;
 const L = new Lights(), sound = new Sound();
 const MOON = new T.Vector3(-.66, .5, .42).normalize();
-let forest, route, dogs = [], snowfall, sleigh, smoke, fire, sledders;
+let forest, route, dogs = [], snowfall, sleigh, smoke, fire, sledders, deer;
 
 // ---------- the guided walk, as a smooth curve ----------
 const WALK = 3.15; // metres a second
@@ -91,7 +92,7 @@ function plantTrees() {
     trees.push({ x, z, h, kind, yaw: r() * 6.28, wide, tint: tint.clone().setRGB(v * (.9 + r() * .1), v, v * (.92 + r() * .25)), lights: kind === 'bare' ? (r() < .72 ? 'warm' : pick()) : pick(), ...o });
   };
   put(-125, 46, 25, 'fir', { lights: 'gold', dense: true, star: true, wide: .76 });
-  for (const [px, py, h, k] of SOLO) { const [x, z] = P(px, py); put(x, z, x < LOT.rear ? h * 1.8 : h, k === 'c' ? 'fir' : 'bare', { lights: 'warm' }); }
+  for (const [px, py, h, k, wide] of SOLO) { const [x, z] = P(px, py); put(x, z, x < LOT.rear ? h * 1.8 : h, k === 'c' ? 'fir' : 'bare', { lights: 'warm', ...(wide ? { wide } : {}) }); }
   // the yard's own trees, placed from the photos
   for (const [x, z, h, k, l] of [[7.6, 9.4, 6.5, 'fir', 'cool'], [12, -17.5, 12, 'bare', 'warm'], [-22.9, 8.8, 9, 'bare', 'warm'], [-15.4, -4, 5.5, 'bare', 'cool'], [-13.3, -7.6, 6.5, 'bare', 'warm'], [-34, 8.4, 11, 'bare', 'warm'], [-38, 9.9, 14, 'fir', 'multi'], [-36, -15.6, 9, 'bare', 'warm'], [-46, -15.4, 17, 'bare', 'warm']]) put(x, z, h, k, { lights: l });
   put(ROOF_TREE.x, ROOF_TREE.z, ROOF_TREE.h, 'fir', { lights: 'multi', lift: ROOF_TREE.lift, wide: ROOF_TREE.wide, tint: new T.Color(.34, .78, .4) });
@@ -314,7 +315,7 @@ async function build() {
   const mats = buildMaterials(reflections(renderer)); mats.leaf = leafMaterial(); mats.puff = puffMaterial(calm); const kit = new Kit(mats, L, glow, solids);
   makeSky(); makeTreeline();
   await step(.2, 'Hanging lights on the house');
-  buildHome(kit, scene); fire = buildFire(kit, scene); await nextFrame(); buildHood(kit);
+  buildHome(kit, scene); fire = buildFire(kit, scene); deer = buildDeer(kit, scene, calm); await nextFrame(); buildHood(kit);
   await step(.35, 'Opening the park');
   buildNutcracker(kit); buildPark(kit); buildGarden(kit); buildWalks(kit); buildLabyrinth(kit, scene); buildSouth(kit); lanterns(kit); dogNests(kit); await nextFrame(); kit.build(scene);
   await step(.5, 'Planting the pines');
@@ -323,6 +324,7 @@ async function build() {
   const contacts = [];
   for (const t of trees) { if (t.lift) { dressTree(L, t, forest.anchors); continue; } contacts.push([t.x, t.z, t.kind === 'fir' ? t.h * .2 : t.kind === 'column' ? 1.3 : 1.1, .55]); solids.push({ x: t.x, z: t.z, r: t.kind === 'fir' ? Math.min(1.5, t.h * .11) : t.kind === 'column' ? .8 : .45 }); if (t.lights) { dressTree(L, t, forest.anchors, phone); const R = t.dense ? 15 : t.kind === 'fir' ? 2.6 + t.h * .34 : t.kind === 'column' ? (t.giant ? 4.2 : 2.6) : 2 + t.h * .28; glow.push([t.x, t.z, R, SPILL[t.lights], t.dense ? 1 : t.wood ? .3 : .8]); if (t.dense) glow.push([t.x, t.z, 9, SPILL.gold, .7]); } }
   L.build(scene);
+  for (const { at: [x, z], turn, size } of DEER) for (const [u, r, q] of [[.33, .3, .75], [-.4, .3, .75], [0, .62, .4]]) contacts.push([x + Math.cos(turn) * u * size, z - Math.sin(turn) * u * size, r * size, q]);
   shared.uMask.value = groundMask(contacts); shared.uGlow.value = glowMap(glow);
   await step(.85, 'Letting it snow');
   makeGround(); buildMeadow(scene, calm); sledders = buildSledders(scene, calm); makePrints(); snowfall = makeSnowfall(); sleigh = makeSleigh(); smoke = makeSmoke();
@@ -472,7 +474,7 @@ function tick(now) {
   camera.updateMatrixWorld(); forest.update(camera); L.update(camera, phone); meetDogs(dt, t); pointToDog(t);
   const st = (t % 80) / 24; sleigh.visible = st > .25 && st < 1.25; if (sleigh.visible) { const a = 2.5 - (st - .25) * 1.5; sleigh.position.set(camera.position.x - Math.sin(a) * 380, 165 + Math.sin(st * 5) * 6, camera.position.z + Math.cos(a) * 380); sleigh.lookAt(camera.position); }
   for (const m of smoke) { const u = (t * .07 + m.userData.o) % 1; m.position.set(3.9 + u * 1.6 + Math.sin(u * 7 + m.userData.o * 9) * .25, height(8, -3) + 7.9 + u * 4.5, 8.74 + u * .8); m.scale.setScalar(.5 + u * 2.4); m.material.opacity = Math.sin(u * 3.14) * .3; m.quaternion.copy(camera.quaternion); }
-  fire(t, camera); sledders(t, camera);
+  fire(t, camera); sledders(t, camera); deer(t, camera);
   film.render(scene, camera, t);
   // if a phone struggles, trade a little sharpness for smoothness
   if (raw > 0 && raw < .25) { acc += raw; if (++frames === 50) { const f = acc / 50; slow = f > .026 ? slow + 1 : 0; if (slow >= 4 && film.glow) film.glow = false; else if (slow >= 2 && dpr > .85) { dpr = Math.max(.85, dpr * .84); slow = 0; resize(); } frames = acc = 0; } }

@@ -20,7 +20,7 @@ export function tube(pts, { sides = 14, quilt = 0, step = .025 } = {}) {
 export const ball = (a, b, c, n = 16) => { const g = new T.SphereGeometry(1, n, Math.ceil(n * .7)); g.scale(a, b, c); return g; };
 
 // collects coloured parts into one shape
-class Fig {
+export class Fig {
   constructor() { this.list = []; this.m = new T.Matrix4(); }
   add(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);

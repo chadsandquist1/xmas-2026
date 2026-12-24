@@ -27,7 +27,6 @@ export function height(x, z) {
   const low = (1 - ss(-8.3, -2.6, z)) * (1 - ss(31, 38, -x));
   h += ((1 - low) * ss(-4.4, 2.5, -x) - low * .83 * ss(3, 14, -x)) * (1 - ss(34, 60, -x)) * (1 - ss(13, 17, z)) * (1 - ss(17, 22, -z));
   h += 1.7 * (1 - ss(.15, 1, Math.hypot((x + 189.07) / 8.7, (z - 171.6) / 4.1))); // the planted mound in the middle of the Tranquility Garden
-  h -= 3 * (1 - ss(.6, 2.6, Math.hypot((x + 132) / 7.6, (z - 95) / 6))); // the natural garden's shelf, a little above the great tree
   const wild = ss(66, 90, -x) * ss(6, 20, Math.abs(x + 217));
   h += wild * 0.28 * (Math.sin(x * 0.11 + z * 0.05) + Math.sin(z * 0.13 - x * 0.04));
   return h;
@@ -64,7 +63,8 @@ export const GARDEN = {
 // The fire on the patio; the playset, 9 m (30 ft) in front of the back gate, its slide pointing 25 degrees off towards the pool; and the sledding runs: top, bottom, which side they walk back up.
 export const STOVE = [-9.9, -1.4];
 export const PLAYSET = { at: [-52.9, 6], turn: 25 * Math.PI / 180 };
-const SLIDE = (s, y) => { const x = PLAYSET.at[0] + Math.cos(PLAYSET.turn) * s, z = PLAYSET.at[1] - Math.sin(PLAYSET.turn) * s; return y === undefined ? [x, z] : [x, y, z]; };
+// a line under the swing beam, midway between the two seats: s metres on the pool side of it
+const SWINGS = (s, y) => { const c = Math.cos(PLAYSET.turn), n = Math.sin(PLAYSET.turn), x = PLAYSET.at[0] + c * s - n * 2.4, z = PLAYSET.at[1] - n * s - c * 2.4; return y === undefined ? [x, z] : [x, y, z]; };
 export const RUNS = [[[-84, 5.5], [-110, 31], 1], [[-90, -1.5], [-117, 24], 1], [[-94, -7], [-121, 18], 1], [[-77, 21], [-98, 46], -1]];
 
 // Guided walk. look = where to gaze from that point; none means straight ahead. pace = share of normal walking speed.
@@ -82,14 +82,13 @@ export const ROUTE = [
   { p: [-19.5, -4.9], look: [-25, .9, 3], name: 'The snowed-in pool' },
   { p: [-26.5, -3.4], look: [-38, 1.4, -7], pace: .75 },
   { p: [-32.5, -2.4], look: [-40, 1.4, -5.6], pace: .85 },
-  { p: [-39, -.4], look: [-52.9, 2.2, 6] },
-  // up the yellow slide, through the tower and out to the gate; lift is how far the walker rises above the snow
-  { p: SLIDE(6.2), look: [-52.9, 2.3, 6], pace: 1.3, name: 'Up the slide' },
-  { p: SLIDE(3.5), look: SLIDE(-3, 2.5), pace: 1.5 },
-  { p: SLIDE(.7), look: SLIDE(-9, 1.7), lift: .85, pace: 1.6 },
-  { p: SLIDE(-.7), look: [-63, 1.6, 6.4], lift: .85, pace: 1.6 },
-  { p: SLIDE(-2.9), look: [-66, 1.6, 6], pace: 1.4 },
-  { p: [-58.6, 6.9], look: [-72, 1.6, 6] },
+  { p: [-39.5, -1.6], look: [-53.5, 1.8, 4] },
+  // between the two swings and out to the gate
+  { p: SWINGS(6), look: SWINGS(-4, 1.7), pace: 1.1, name: 'Between the swings' },
+  { p: SWINGS(2.5), look: SWINGS(-7, 1.6), pace: 1.3 },
+  { p: SWINGS(0), look: [-64, 1.6, 6], pace: 1.3 },
+  { p: SWINGS(-2.6), look: [-66, 1.6, 6], pace: 1.2 },
+  { p: [-59.2, 5.9], look: [-72, 1.6, 6] },
   { p: [-64, 6], look: [-88, 2, 8], name: 'Into the park' },
   { p: [-74, 9], look: [-98, 1.5, 18], pace: .7, name: 'The sledding hill' },
   { p: [-84, 13], look: [-122, 3.5, 46], name: 'Arneson Acres Park' },
@@ -139,8 +138,8 @@ export const ROUTE = [
   { p: [-168.9, 163.4], look: [-161.8, .7, 159], name: 'Indy’s Xmas Cameo' },
   { p: [-168.8, 155.5], look: [-162, .8, 158.6] },
   { p: [-161, 145], look: [-158, 1, 161] },
-  { p: [-143, 136], look: [-132, 1.2, 96] },
-  { p: [-124, 116], look: [-130, 1.2, 95] },
+  { p: [-143, 136], look: [-106, 1.2, 108] },
+  { p: [-124, 116], look: [-103, .9, 106] },
   { p: [-112, 100], look: [-120, 4, 46], name: 'Merry Christmas' },
 ];
 
@@ -230,8 +229,8 @@ export const SOLO = [ // px, py, height, type (d = bare hardwood, c = evergreen)
   [603, 305, 9, 'd'], [628, 303, 8, 'd'], [498, 260, 8, 'c'], [445, 215, 9, 'c'], [488, 215, 7, 'd'],
 ];
 
-// Natural garden, in a clearing on the hillside south of the great tree and above it, out of the walk's closing view. evergreens: offset x, z, height, kind, lights
-export const MEADOW = { at: [-132, 95], rx: 7.6, rz: 6, evergreens: [
+// Natural garden, in a clearing on the hillside above the great tree, on the right of the walk's last stretch and behind its closing view. evergreens: offset x, z, height, kind, lights
+export const MEADOW = { at: [-102, 106], rx: 7.6, rz: 6, evergreens: [
   [-1.2, .6, 5.4, 'fir', 'warm'], [1.1, -1.3, 4.3, 'fir', 'cool'], [.9, 1.9, 3.5, 'fir', 'multi'], [-3.3, -1.4, 3.1, 'fir', 'warm'], [-3.6, 2, 2.3, 'fir', 'green'], [3.4, .9, 2.7, 'fir', 'warm'],
   [3.9, -1.9, 3.4, 'column', 'cool'], [4.7, -1.2, 2.8, 'column', 'cool'], [-5.4, .2, 1.7, 'fir', 'cool'], [-.9, 3.9, 1.8, 'fir', 'warm'], [-1.2, -3.4, 2, 'fir', 'red'], [5.6, 2.1, 1.5, 'fir', 'multi'],
 ] };

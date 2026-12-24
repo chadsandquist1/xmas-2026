@@ -195,6 +195,8 @@ export function buildMaterials(env) {
   const siding = tex(canvas(64, 256, (g, w, h) => {
     for (let i = 0; i < 8; i++) { const k = g.createLinearGradient(0, i * 32, 0, i * 32 + 32); k.addColorStop(0, '#fff'); k.addColorStop(.86, '#e2e2e2'); k.addColorStop(.9, '#777'); k.addColorStop(1, '#999'); g.fillStyle = k; g.fillRect(0, i * 32, w, 32); }
   }), { repeat: true });
+  // vertical boards with a raised batten over each joint; one repeat = 1.6 m
+  const batten = tex(canvas(256, 64, (g, w, h) => { g.fillStyle = '#ececec'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5; i++) { const x = i * w / 5 + 18; g.fillStyle = '#8a8a8a'; g.fillRect(x - 3, 0, 3, h); g.fillStyle = '#fff'; g.fillRect(x, 0, 11, h); g.fillStyle = '#585858'; g.fillRect(x + 11, 0, 5, h); } }), { repeat: true });
   const shingle = tex(canvas(256, 256, (g, w, h) => {
     for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) { const v = 150 + r() * 90 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x * 32 - (y % 2) * 16, y * 32, 31, 29); }
   }), { repeat: true });
@@ -216,7 +218,7 @@ export function buildMaterials(env) {
     solid: std({}), frosted: std({}, { snowTop: .35 }),
     snow: std({ roughness: .95, vertexColors: true }, { grain: .75 }),
     gloss: lit(new T.MeshStandardMaterial({ roughness: .16, metalness: .55, vertexColors: true, envMap: env, envMapIntensity: 1.5 }), { grain: 0, spill: .7 }),
-    brick: std({ map: brick }), stone: std({ map: stone }), siding: std({ map: siding }), shingle: std({ map: shingle }),
+    brick: std({ map: brick }), stone: std({ map: stone }), siding: std({ map: siding }), batten: std({ map: batten }), shingle: std({ map: shingle }),
     wood: std({ map: wood }, { snowTop: .3 }), wicker: std({ map: wicker }),
     concrete: std({ map: concrete }, { spill: 1.1 }), pavers: std({ map: pavers }, { spill: 1.1 }),
     glow: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(2, 1.9, 1.7) }),

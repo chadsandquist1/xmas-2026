@@ -209,7 +209,20 @@ export function buildHome(k, scene) {
   for (let i = 0; i < 3; i++) k.add('solid', new T.TorusGeometry(.2, .018, 5, 14), -22.9, tree[1] - .06 + i * .06, 8.8, 0x0c0c0c, Math.PI / 2, 0, 0);
   k.spill(-12, 0, 11, '#ff9d45', .6);
   // shed
-  k.at(-37.3, y(-37.3, -8.75), -8.75, 0, () => { k.gable(-2.3, 1.7, -1.6, 2.3, 2.1, .9, { color: 0xeeeeea, roof: 0x8a8d8f, over: .15, trim: 'warm', gap: .2 }); k.box('solid', .05, 1.75, 1.3, 1.72, .95, -.3, 0xdcdcd8).box('solid', .03, 1.75, .03, 1.76, .95, -.3, 0x777777); k.window(-.3, 1.35, 2.3, 1.1, .85, -Math.PI / 2); k.at(-.3, 1.36, 2.42, -Math.PI / 2, () => wreath(k, 0, 0, 0, .27)); k.string([-.92, 1.86, 2.36], [.32, 1.86, 2.36], 'warm', { gap: .12 }); k.solid(-.3, .35, 2.1, 2.05).spill(-.3, 3.2, 3, SPILL.warm, .5).spill(2, 0, 5, SPILL.warm, .5); wreath(k, 1.8, 1.5, -.3, .2); });
+  k.at(-37.3, Math.max(y(-37.3, -8.75), y(-37.6, -6.2) + .04), -8.75, 0, () => {
+    const W = 0xffffff, T1 = 'porchTrim'; k.gable(-2.3, 1.7, -1.6, 2.3, 2.1, .9, { wall: 'porchSiding', color: W, roof: 0x4a4d50, over: .15, trim: 'warm', gap: .2 });
+    for (const [x, z] of [[-2.3, 2.3], [1.7, 2.3], [1.7, -1.6], [-2.3, -1.6]]) k.box(T1, .14, 2.6, .14, x, .8, z, W);
+    k.box(T1, .05, 1.75, 1.3, 1.72, .95, -.3, 0xe6e6e2).box('solid', .03, 1.75, .03, 1.76, .95, -.3, 0x777777); wreath(k, 1.8, 1.5, -.3, .2);
+    // double barn door on the playset side: red boards, white rails and crossbucks, black strap hinges, a wreath on each leaf
+    k.at(-.3, 0, 2.3, -Math.PI / 2, () => {
+      k.box(T1, .08, .13, 2.5, .05, 2.08, 0, W); for (const s of [-1, 1]) k.box(T1, .08, 2.02, .12, .05, 1.01, s * 1.19, W);
+      for (const s of [-1, 1]) { const c = s * .565; for (let i = 0; i < 7; i++) k.box(T1, .05, 1.94, .148, .05, 1.02, c + (i - 3) * .158, i % 2 ? 0x9c1f22 : 0x8e1b1f);
+        for (const h of [.13, 1.04, 1.93]) k.box(T1, .03, .11, 1.1, .09, h, c, W); for (const d of [-1, 1]) { k.box(T1, .03, 1.9, .1, .09, 1.03, c + d * .5, W); k.bar(T1, [.088, .2, c - d * .46], [.088, .98, c + d * .46], .07, W); }
+        for (const h of [.3, 1.75]) k.box('solid', .02, .05, .42, .112, h, s * .92, 0x15171a); k.box('solid', .05, .2, .03, .13, 1.12, s * .1, 0x15171a); wreath(k, .13, 1.5, c, .22); }
+      k.string([.12, 2.17, -1.2], [.12, 2.17, 1.2], 'warm', { gap: .12 });
+    });
+    k.solid(-.3, .35, 2.1, 2.05).spill(-.3, 3.2, 3.4, SPILL.warm, .6).spill(2, 0, 5, SPILL.warm, .5);
+  });
   k.box('solid', 1.1, .8, .9, -40.6, y(-40.6, -7.9) + .38, -7.9, 0x6f7378).snow(1.2, .24, 1, -40.6, y(-40.6, -7.9) + .85, -7.9).solid(-40.6, -7.9, .6, .5);
   // swing under its frame
   k.at(-58, y(-58, -5.6), -5.6, 0, () => { for (const z of [-1.1, 1.1]) for (const x of [-.4, .4]) k.box('wood', .11, 2.1, .11, x, 1.05, z, 0x9c7a52); for (const x of [-.4, .4]) k.box('wood', .1, .16, 2.7, x, 2.1, 0, 0x9c7a52).snow(.16, .1, 2.7, x, 2.23, 0); k.box('wood', .45, .06, 1.6, 0, .55, 0, 0xb06a3c).box('wood', .05, .5, 1.6, -.24, .82, 0, 0xb06a3c).snow(.42, .13, 1.55, .02, .64, 0); for (const z of [-.75, .75]) k.bar('solid', [0, .6, z], [0, 2.1, z], .025, 0x222222); k.string([.45, 2, -1.3], [.45, 2, 1.3], 'warm', { gap: .13 }); k.solid(0, 0, .6, 1.4).spill(1, 0, 4, SPILL.warm, .5); });
@@ -224,9 +237,9 @@ export function buildHome(k, scene) {
     k.box('porchTrim', 2.7, .05, .7, 2.12, .78, 0, 0xf0b51e, 0, 0, -.524); for (const z of [-.37, .37]) k.box('porchTrim', 2.7, .2, .05, 2.15, .85, z, 0xf0b51e, 0, 0, -.524).string([.98, 1.58, z], [3.28, .25, z], 'warm', { gap: .13 });
     for (const z of [-.3, .3]) k.bar('wood', [-.98, 1.4, z], [-1.7, 0, z], .07, W); for (let i = 1; i < 5; i++) k.bar('wood', [-1.7 + i * .144, i * .28, -.3], [-1.7 + i * .144, i * .28, .3], .05, W);
     k.bar('wood', [0, 2.5, -.95], [0, 2.5, -3.9], .13, W).bar('wood', [0, 2.5, -3.9], [.9, 0, -4.2], .1, W).bar('wood', [0, 2.5, -3.9], [-.9, 0, -4.2], .1, W);
-    for (const z of [-1.8, -2.95]) { k.box('solid', .2, .04, .5, 0, .6, z, 0x1a1a1a).snow(.2, .08, .48, 0, .66, z); for (const q of [-.22, .22]) k.bar('solid', [0, .6, z + q], [0, 2.5, z + q], .018, 0x333333); }
+    for (const z of [-1.55, -3.25]) { k.box('solid', .2, .04, .5, 0, .6, z, 0x1a1a1a).snow(.2, .08, .48, 0, .66, z); for (const q of [-.22, .22]) k.bar('solid', [0, .6, z + q], [0, 2.5, z + q], .018, 0x333333); }
     for (const s of [-1, 1]) k.string([s * 1.27, 3.08, -1.27], [s * 1.27, 3.08, 1.27], 'multi', { gap: .13 }).string([-1.27, 3.08, s * 1.27], [1.27, 3.08, s * 1.27], 'multi', { gap: .13 }).string([s * 1.02, 1.5, -.9], [s * 1.02, 3, -.9], 'multi', { gap: .14 }).string([s * 1.02, 1.5, .9], [s * 1.02, 3, .9], 'multi', { gap: .14 });
-    k.string([0, 2.6, -1], [0, 2.6, -3.9], 'multi', { gap: .16 }).spill(.5, -1, 5, SPILL.multi, .6).spill(2.5, 0, 3, SPILL.warm, .5).solid(1.1, 0, 2.2, 1.05).solid(0, -2.6, .4, 1.6);
+    k.string([0, 2.6, -1], [0, 2.6, -3.9], 'multi', { gap: .16 }).spill(.5, -1, 5, SPILL.multi, .6).spill(2.5, 0, 3, SPILL.warm, .5).solid(1.1, 0, 2.2, 1.05).solid(0, -1.5, .15, .3).solid(0, -3.3, .15, .3).solid(0, -4.05, 1, .2);
   });
   // trampoline
   k.at(-43, y(-43, 8.9), 8.9, 0, () => { k.cyl('solid', 2, 2, .06, 0, .85, 0, 0x15161a, 20).cyl('snow', 1.9, 1.95, .12, 0, .93, 0, 0xdfe8f5, 20); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; k.cyl('solid', .03, .03, 2.5, Math.cos(a) * 2, 1.25, Math.sin(a) * 2, 0x2a2c30, 5); } for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283; k.bulb(Math.cos(a) * 2, 2.5, Math.sin(a) * 2, PALETTES.blue[i % 2], .17); } k.solid(0, 0, 2, 2).spill(0, 0, 5, SPILL.blue, .55); });

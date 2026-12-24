@@ -5,7 +5,7 @@ import { Forest, leafMaterial } from './trees.js';
 import { Lights, PALETTES, SPILL, dressTree } from './lights.js';
 import { Kit, buildHome, buildHood, buildPark, buildGarden, buildWalks } from './buildings.js';
 import { LAB_TREES, LAB, buildLabyrinth } from './labyrinth.js';
-import { ROOF_TREE } from './house.js';
+import { ROOF_TREE, PORCH_FIRS } from './house.js';
 import { FOUNTAIN_FIRS } from './fountain.js';
 import { Film, reflections } from './camera.js';
 import { buildSouth } from './south.js';
@@ -56,11 +56,11 @@ function makeRoute() {
     const A = ang(a), B = ang(b);
     return [A[0] + wrap(B[0] - A[0]) * k, lerp(A[1], B[1], k)];
   };
-  // something that changes gradually between stops: how fast to walk, and how high above the snow
-  const blend = (key, base) => d => { let i = 0; while (i < n - 2 && stops[i + 1].d < d) i++; const a = stops[i], b = stops[i + 1]; return lerp(a[key] ?? base, b[key] ?? base, ss(0, 1, (d - a.d) / (b.d - a.d))); }, pace = blend('pace', 1), lift = blend('lift', 0);
+  // how fast to walk, changing gradually between stops
+  const pace = d => { let i = 0; while (i < n - 2 && stops[i + 1].d < d) i++; const a = stops[i], b = stops[i + 1]; return lerp(a.pace ?? 1, b.pace ?? 1, ss(0, 1, (d - a.d) / (b.d - a.d))); };
   const samples = []; for (let d = 0; d <= total; d += 1) { const p = at(d); samples.push([p.x, p.z, d]); }
   const nearest = (x, z) => samples.reduce((m, s) => { const q = (s[0] - x) ** 2 + (s[1] - z) ** 2; return q < m[0] ? [q, s[2]] : m; }, [1e9, 0]);
-  return { total, at, aim, pace, lift, stops, samples, nearest };
+  return { total, at, aim, pace, stops, samples, nearest };
 }
 
 // ---------- trees ----------
@@ -74,8 +74,8 @@ function plantTrees() {
     if (onConcrete(x, z, m * .7)) return false;
     for (const d of DOGS) if (Math.hypot(d.at[0] - x, d.at[1] - z) < m + 1.4) return false;
     for (const [[ax, az], [bx, bz], s] of RUNS) { const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, t = clamp((x - ax) * ux + (z - az) * uz, -3, L + 4); if (Math.hypot(ax + ux * t - uz * s * 1.2 - x, az + uz * t + ux * s * 1.2 - z) < 3.4 + m) return false; } // sledding runs
-    // the natural garden's clearing, and the view into it from the walk
-    { const [mx, mz] = MEADOW.at; if (Math.hypot((x - mx) / (MEADOW.rx + 2 + m), (z - mz) / (MEADOW.rz + 2 + m)) < 1 || (z > mz && z < 124 && Math.abs(x - mx) < 6 + m)) return false; }
+    // the natural garden's clearing
+    { const [mx, mz] = MEADOW.at; if (Math.hypot((x - mx) / (MEADOW.rx + 2 + m), (z - mz) / (MEADOW.rz + 2 + m)) < 1) return false; }
     // keep the view of the great tree open all the way down the hill
     for (const [ax, az] of [[-66, 6.5], [-84, 13], [-96, 27]]) { const bx = -125, bz = 46, l = (bx - ax) ** 2 + (bz - az) ** 2, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, 0, 1); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < 5.5 + m) return false; }
     if (Math.hypot(x + 218, z - 34) < 9.6 + m) return false; // the gazebo
@@ -155,6 +155,7 @@ function plantTrees() {
   // the gazebo's own tree, and a few big ones between the houses over the fence
   put(-218, 34, 3.4, 'fir', { lights: 'multi', lift: .32, wide: 1.15 });
   for (const [x, z, h, k] of [[-296, 218, 14, 'fir'], [-270, 219, 11, 'bare'], [-243, 217, 13, 'fir'], [-240, 236, 19, 'fir'], [-233, 240, 16, 'fir'], [-203, 239, 21, 'fir'], [-203.5, 218, 10, 'bare'], [-178, 216, 13, 'fir'], [-153, 218, 12, 'bare'], [-129, 217, 14, 'fir'], [-104, 219, 11, 'bare'], [-78, 217, 13, 'fir'], [-54, 219, 12, 'bare'], [-30, 217, 13, 'fir'], [-222, 246, 18, 'fir'], [-211, 247, 20, 'fir']]) put(x, z, h, k, k === 'fir' ? { wide: .75 + r() * .2 } : {});
+  for (const [x, z, , h, tall] of PORCH_FIRS) put(x, z, tall, 'fir', { lights: 'warm', lift: height(8, -3) - height(x, z) + .12 + h, wide: 1.2 });
   window.xmasSouth = south;
   window.xmasWoods = [stand, stand * 5 - want];
   return trees;
@@ -241,7 +242,7 @@ function makePrints() {
     m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
   };
   const r = rng(4), feet = [], paws = [];
-  for (const [lane, dir] of [[-.5, 1], [.55, 1], [1.2, -1]]) for (let d = 26, i = 0; d < route.total - 1; d += .68, i++) { if (route.lift(d) > .01) continue; const a = route.at(d), b = route.at(d + .3), yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), side = lane + (i % 2 ? .13 : -.13) + Math.sin(d * .21 + lane) * .3; feet.push([a.x + Math.cos(yaw) * side, a.z - Math.sin(yaw) * side, yaw + (dir < 0 ? Math.PI : 0) + (r() - .5) * .25]); }
+  for (const [lane, dir] of [[-.5, 1], [.55, 1], [1.2, -1]]) for (let d = 26, i = 0; d < route.total - 1; d += .68, i++) { const a = route.at(d), b = route.at(d + .3), yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), side = lane + (i % 2 ? .13 : -.13) + Math.sin(d * .21 + lane) * .3; feet.push([a.x + Math.cos(yaw) * side, a.z - Math.sin(yaw) * side, yaw + (dir < 0 ? Math.PI : 0) + (r() - .5) * .25]); }
   // sledders and wanderers have been across the bowl all day
   for (const [x0, z0, x1, z1, w] of [[-104, -8, -118, 34, 3], [-101, -9, -140, 38, -5], [-150, 88, -112, 62, 4], [-72, 40, -110, 74, 3], [-176, 62, -138, 56, -4], [-130, 92, -132, 60, 2]]) { const l = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(x1 - x0), -(z1 - z0)); for (let t = 0, i = 0; t < l; t += .66, i++) { const q = Math.sin(t / l * 5) * w + (i % 2 ? .13 : -.13); feet.push([x0 + (x1 - x0) * t / l + Math.cos(yaw) * q, z0 + (z1 - z0) * t / l - Math.sin(yaw) * q, yaw + (r() - .5) * .3]); } }
   for (const d of DOGS) { const s = route.at(route.nearest(...d.at)[1]), dx = d.at[0] - s.x, dz = d.at[1] - s.z, len = Math.hypot(dx, dz), yaw = Math.atan2(-dx, -dz); for (let t = .5, i = 0; t < len - .7; t += .32, i++) { const w = Math.sin(t * .5) * .5 + (i % 2 ? .1 : -.1); paws.push([s.x + dx * t / len + Math.cos(yaw) * w, s.z + dz * t / len - Math.sin(yaw) * w, yaw]); } }
@@ -333,7 +334,7 @@ async function build() {
 
 // ---------- moving about ----------
 const S = { mode: 'title', d: 0, speed: 0, x: 0, z: 0, yaw: 0, pitch: 0, oy: 0, op: 0, lookIdle: 9, bob: 0, y: 0, named: '', keys: new Set(), stick: [0, 0], found: 0, blend: null, still: 0 };
-function place(d) { const p = route.at(d); S.x = p.x; S.z = p.z; S.y = height(p.x, p.z) + EYE + route.lift(d); [S.yaw, S.pitch] = route.aim(d, { x: p.x, y: S.y, z: p.z }); }
+function place(d) { const p = route.at(d); S.x = p.x; S.z = p.z; S.y = height(p.x, p.z) + EYE; [S.yaw, S.pitch] = route.aim(d, { x: p.x, y: S.y, z: p.z }); }
 function collide(x, z) {
   for (let n = 0; n < 2; n++) for (const s of solids) {
     const dx = x - s.x, dz = z - s.z;
@@ -344,14 +345,26 @@ function collide(x, z) {
   }
   return [clamp(x, -285, 60), clamp(z, -100, 207)];
 }
-function setMode(m) { S.mode = m; document.body.dataset.mode = m; $('mode').textContent = m === 'free' ? 'Rejoin the walk' : 'Walk on your own'; }
+function setMode(m) { S.mode = m; document.body.dataset.mode = m; $('mode').textContent = m === 'free' ? 'Rejoin walk' : 'Free walk'; }
 function begin() { sound.start(); syncSound(); setMode('tour'); S.speed = 0; $('mode').focus({ preventScroll: true }); }
 // fade out, and in again at another point of the guided walk
 let jumping = false;
-function jump(d) {
+function jump(d, then) {
   if (jumping) return; jumping = true; $('view').classList.add('cut');
-  setTimeout(() => { jumping = false; S.d = d; S.speed = 0; S.oy = S.op = 0; S.hold = 0; S.blend = null; S.named = ''; setMode('tour'); $('view').classList.remove('cut'); }, 650);
+  setTimeout(() => { jumping = false; S.d = d; S.speed = 0; S.oy = S.op = 0; S.hold = 0; S.blend = null; S.named = ''; setMode('tour'); then?.(); $('view').classList.remove('cut'); }, 650);
 }
+// back to the title with nothing found, nothing switched on and the music off
+function home() {
+  jump(0, () => {
+    setMode('title'); clearTimeout(sayTimer); $('caption').classList.remove('on'); S.keys.clear(); S.stick = [0, 0]; S.vx = S.vz = 0;
+    S.found = 0; for (const d of dogs) d.found = d.met = false;
+    setLoop(false); setHunt(false); sound.set(false); syncSound(); $('begin').focus({ preventScroll: true });
+  });
+}
+function setLoop(on) { S.loop = on; $('loop').setAttribute('aria-pressed', on); stayAwake(); }
+// the scavenger hunt: arrows to the dogs, and a tally
+function setHunt(on) { S.hunt = on; $('hunt').setAttribute('aria-pressed', on); tally(); }
+function tally() { $('count').textContent = S.hunt ? `${S.found} of ${DOGS.length} dogs found` : ''; }
 function toggleMode() {
   if (jumping) return;
   if (S.mode === 'tour') { S.yaw += S.oy; S.pitch = clamp(S.pitch + S.op, -1.2, 1.2); S.oy = S.op = 0; setMode('free'); say(phone ? 'Left thumb to walk, right thumb to look' : 'Arrow keys or WASD to walk, drag to look', 5); }
@@ -363,7 +376,7 @@ function toggleMode() {
     S.blend = { t: 0, x: S.x, z: S.z, yaw: S.yaw, pitch: S.pitch, y: S.y }; S.d = d; S.speed = 0; S.oy = S.op = 0; setMode('tour'); }
 }
 let sayTimer; function say(t, s = 4) { const e = $('caption'); e.textContent = t; e.classList.add('on'); clearTimeout(sayTimer); sayTimer = setTimeout(() => e.classList.remove('on'), s * 1000); }
-function syncSound() { $('sound').setAttribute('aria-pressed', sound.on); $('sound').textContent = sound.on ? 'Music on' : 'Music off'; }
+function syncSound() { $('sound').setAttribute('aria-pressed', sound.on); }
 
 const ptr = new Map();
 $('view').addEventListener('pointerdown', e => { if (S.mode === 'title') return; const left = S.mode === 'free' && e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick: left }); $('view').setPointerCapture(e.pointerId); if (left) { const k = $('stick'); k.style.left = e.clientX + 'px'; k.style.top = e.clientY + 'px'; k.classList.add('on'); } });
@@ -375,14 +388,15 @@ $('view').addEventListener('pointerup', lift); $('view').addEventListener('point
 const KEY = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'tl', ArrowRight: 'tr', KeyA: 'l', KeyD: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
 addEventListener('keydown', e => { const k = KEY[e.code]; if (!k || S.mode === 'title' || e.metaKey || e.ctrlKey) return; if (k !== 'run') e.preventDefault(); if (S.mode === 'tour' && 'fblr'.includes(k)) toggleMode(); S.keys.add(k); });
 addEventListener('keyup', e => S.keys.delete(KEY[e.code])); addEventListener('blur', () => S.keys.clear());
-$('begin').addEventListener('click', begin); $('mode').addEventListener('click', toggleMode);
+$('begin').addEventListener('click', begin); $('mode').addEventListener('click', toggleMode); $('home').addEventListener('click', home);
+$('hunt').addEventListener('click', () => { setHunt(!S.hunt); const left = DOGS.length - S.found; say(!S.hunt ? 'Scavenger hunt off' : left ? 'Scavenger hunt on. Arrows point to nearby dogs.' : 'You’ve found all five dogs.', 5); });
 for (const b of document.querySelectorAll('#jumps [data-stop]')) b.addEventListener('click', () => jump(route.stops.find(s => s.name === b.dataset.stop).d));
 // a looping walk keeps the screen awake where the browser allows it
 let awake; const stayAwake = async () => { try { if (S.loop && !document.hidden) awake = await navigator.wakeLock?.request('screen'); else { await awake?.release(); awake = null; } } catch { /* not allowed just now */ } };
-$('loop').addEventListener('click', () => { S.loop = !S.loop; $('loop').setAttribute('aria-pressed', S.loop); $('loop').textContent = S.loop ? 'Loop on' : 'Loop off'; stayAwake(); });
+$('loop').addEventListener('click', () => { setLoop(!S.loop); say(S.loop ? 'Loop on' : 'Loop off', 2); });
 document.addEventListener('visibilitychange', stayAwake);
 $('toggle').addEventListener('click', () => $('toggle').setAttribute('aria-expanded', !document.body.classList.toggle('bare')));
-$('sound').addEventListener('click', () => { sound.on ? sound.set(false) : sound.start(); syncSound(); });
+$('sound').addEventListener('click', () => { sound.on ? sound.set(false) : sound.start(); syncSound(); say(sound.on ? 'Music on' : 'Music off', 2); });
 document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
 let dpr = Math.min(devicePixelRatio || 1, phone ? 1.6 : 2);
@@ -419,11 +433,12 @@ function meetDogs(dt, t) {
   for (const d of dogs) {
     const dx = camera.position.x - d.x, dz = camera.position.z - d.z, q = Math.hypot(dx, dz);
     if (q < 60) { d.g.rotation.y = Math.atan2(dx, dz); d.hat.rotation.z = -.1 + Math.sin(t * 1.1 + d.x) * .05; }
-    if (!d.found && q < 7.5 && S.mode !== 'title') {
+    if (!(S.hunt ? d.found : d.met) && q < 7.5 && S.mode !== 'title') {
       const fx = -Math.sin(camera.rotation.y), fz = -Math.cos(camera.rotation.y); if (-(dx * fx + dz * fz) / q < .72) continue;
+      d.met = true; if (!S.hunt) { say(`${d.name}, ${d.where}.`, 5); continue; } // just passing by
       d.found = true; S.found++; sound.found(); const left = DOGS.length - S.found;
       say(`You found ${d.name}, ${d.where}. ${left ? `${left} more ${left === 1 ? 'dog is' : 'dogs are'} hiding.` : 'That’s all five. Good dogs.'}`, 7);
-      $('count').textContent = `${S.found} of ${DOGS.length} dogs found`;
+      tally();
     }
   }
 }
@@ -432,7 +447,7 @@ function meetDogs(dt, t) {
 const AIM = new T.Vector3(), CLOSE = 40;
 function pointToDog(t) {
   const el = $('pointer'); let near = null, best = CLOSE;
-  if (S.mode !== 'title' && !jumping) for (const d of dogs) { const q = Math.hypot(camera.position.x - d.x, camera.position.z - d.z); if (!d.found && q < best) { best = q; near = d; } }
+  if (S.hunt && S.mode !== 'title' && !jumping) for (const d of dogs) { const q = Math.hypot(camera.position.x - d.x, camera.position.z - d.z); if (!d.found && q < best) { best = q; near = d; } }
   el.classList.toggle('on', !!near); if (!near) return;
   AIM.set(near.x, near.g.position.y + near.h + .35, near.z).applyMatrix4(camera.matrixWorldInverse);
   const w = innerWidth, h = innerHeight, f = h / (2 * Math.tan(camera.fov * Math.PI / 360)), ahead = AIM.z < -.5, k = f / Math.max(.5, Math.abs(AIM.z));

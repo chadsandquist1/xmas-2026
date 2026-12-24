@@ -1,6 +1,6 @@
 // A natural garden on the hillside south of the great tree: long winter grasses drifted among evergreens and a few boulders.
 import * as T from '../vendor/three.min.js';
-import { MEADOW, ROUTE, height, rng } from './layout.js';
+import { MEADOW, height, rng } from './layout.js';
 import { lit, shared } from './materials.js';
 
 // one clump: arching blades, and stems that end in a feathery seed head
@@ -27,11 +27,9 @@ export function buildMeadow(scene, calm) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec2 o = instanceMatrix[3].xz; float g = sin(uTime * .9 + o.x * .35 + o.y * .2) * .6 + sin(uTime * 2.3 + o.x * 1.7 + position.x * 5.) * .25; transformed.xz += vec2(.8, .5) * g * position.y * position.y * .07; }`); };
   mat.customProgramCacheKey = () => 'meadow' + calm;
-  const spots = [[], [], []], end = ROUTE.at(-1);
+  const spots = [[], [], []];
   for (let i = 0, tries = 0; i < 230 && tries < 4000; tries++) {
     const a = r() * 6.283, q = Math.sqrt(r()), edge = 1 + .16 * Math.sin(a * 3 + 1) + .1 * Math.sin(a * 5), x = cx + Math.cos(a) * q * MEADOW.rx * edge, z = cz + Math.sin(a) * q * MEADOW.rz * edge;
-    // nothing in the walk's closing view, even on a very wide screen
-    if (end.p[0] - x < (end.p[1] - z) * 2.1) continue;
     // grasses grow in drifts, and leave room for the evergreens
     if (Math.sin(x * .9 + 2) + Math.sin(z * .8 + x * .3) < -.75 || MEADOW.evergreens.some(([dx, dz, h]) => Math.hypot(cx + dx - x, cz + dz - z) < .35 + h * .13)) continue;
     spots[(Math.sin(x * .5) + Math.sin(z * .6) > .2 ? 0 : 1) + (r() < .2 ? 1 : 0)].push([x, z]); i++;

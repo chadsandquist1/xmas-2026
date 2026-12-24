@@ -23,17 +23,17 @@ function plate(k, mat, pts, t, color) {
 }
 
 // lapped gable end or infill: outline in (z, y), standing on the plane x
-function infill(k, x, pts) {
+function infill(k, x, pts, wall = 'siding') {
   const g = new T.ExtrudeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p))), { depth: .1, bevelEnabled: false }), u = g.attributes.uv;
   for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * LAP, u.getY(i) * LAP);
-  k.add('siding', g, x + .1, 0, 0, WHITE, 0, -Math.PI / 2, 0);
+  k.add(wall, g, x + .1, 0, 0, WHITE, 0, -Math.PI / 2, 0);
 }
 
 // rear addition: walls, gable facing the yard, and a roof that dies into the slope of the house in front of it
-function rearWing(k, a, host, color, over = .45) {
+function rearWing(k, a, host, color, wall = 'siding', over = .45) {
   const s = a.rise / a.half, top = a.eave + a.rise, hs = host.rise / ((host.x1 - host.x0) / 2), mid = (host.x0 + host.x1) / 2, hostX = y => Math.min(mid, mid - (host.eave + host.rise - y) / hs);
-  k.box('siding', host.x0 - a.x0 + .2, a.eave + .6, a.half * 2, (host.x0 + .2 + a.x0) / 2, a.eave / 2 - .3, a.z, WHITE, 0, 0, 0, LAP);
-  infill(k, a.x0, [[a.z - a.half, a.eave - .02], [a.z + a.half, a.eave - .02], [a.z, top]]);
+  k.box(wall, host.x0 - a.x0 + .2, a.eave + .6, a.half * 2, (host.x0 + .2 + a.x0) / 2, a.eave / 2 - .3, a.z, WHITE, 0, 0, 0, LAP);
+  infill(k, a.x0, [[a.z - a.half, a.eave - .02], [a.z + a.half, a.eave - .02], [a.z, top]], wall);
   for (const d of [-1, 1]) {
     const e = a.half + over, ey = top - s * e, out = a.x0 - over;
     const outline = (i, dy) => [[out + i, top + dy, a.z], [out + i, ey + s * i + dy, a.z + d * (e - i)], [hostX(ey), ey + s * i + dy, a.z + d * (e - i)], [hostX(top) + .1, top + dy, a.z]];
@@ -45,6 +45,8 @@ function rearWing(k, a, host, color, over = .45) {
 
 // The living room tree is too tall for the living room: its bottom fills the picture window and its top metre has come out through the roof.
 export const ROOF_TREE = { x: 5.88, z: 5.1, h: 1.18, lift: 4.28, wide: 1.75 };
+// planters on the front porch: x, z, width, height, tree height
+export const PORCH_FIRS = [[7.42, -1.63, .42, .5, 1.35], [7.42, .77, .42, .5, 1.35], [8.2, -1.72, .34, .34, .85], [8.2, .86, .34, .34, .85]];
 function roofTree(k, r) {
   const { x, z } = ROOF_TREE, slope = .51, roofY = q => 3.88 + (6.17 - q) * .558 + .42;
   // lights glimpsed on the part indoors, just behind the glass
@@ -61,8 +63,8 @@ function roofTree(k, r) {
 export function buildHouse(k, { icicles, wreath, r }) {
   const { main: M, mainRear: MR, wing: W, wingRear: WR } = HOUSE, back = Math.PI, north = Math.PI / 2, south = -Math.PI / 2;
   k.gable(M.x0, M.x1, M.z0, M.z1, M.eave, M.rise, { color: WHITE, roof: 0x7a4b36, gap: .26, lap: LAP });
-  k.gable(W.x0, W.x1, W.z0, W.z1, W.eave, W.rise, { color: WHITE, roof: 0x3d3532, gap: .26, lap: LAP });
-  rearWing(k, MR, M, 0x7a4b36); rearWing(k, WR, W, 0x3d3532);
+  k.gable(W.x0, W.x1, W.z0, W.z1, W.eave, W.rise, { wall: 'batten', color: WHITE, roof: 0x3d3532, gap: .26, lap: LAP });
+  rearWing(k, MR, M, 0x7a4b36); rearWing(k, WR, W, 0x3d3532, 'batten');
   // back entry tucked between the two additions, under one long slope
   const ex = -4.3, z0 = MR.z + MR.half - .05, z1 = WR.z - WR.half + .05;
   k.box('siding', M.x0 - ex + .1, 3.7, z1 - z0, (M.x0 + ex + .1) / 2, 1.25, (z0 + z1) / 2, WHITE, 0, 0, 0, LAP); infill(k, ex, [[z0, 3.08], [z1, 3.08], [z1, 3.9]]);
@@ -109,6 +111,8 @@ export function buildHouse(k, { icicles, wreath, r }) {
     k.box('solid', .3, 2.4, .3, 8.75, 1.25, z, TRIM).box('solid', .42, .2, .42, 8.75, .2, z, TRIM).box('solid', .3, 2.3, .16, 7, 1.2, z, TRIM);
     for (let i = 0; i < 64; i++) { const a = i * .55; k.bulb(8.75 + Math.cos(a) * .24, .35 + i * .033, z + Math.sin(a) * .24, PALETTES.warm[i % 3], .14); }
   }
+  // square planters under the portico, a pair either side of the door; their evergreens are planted with the other trees
+  for (const [x, z, s, h] of PORCH_FIRS) { k.box('solid', s, h, s, x, .14 + h / 2, z, 0x2b2e33).box('solid', s + .06, .06, s + .06, x, .14 + h, z, 0x383c42).box('solid', s + .04, .06, s + .04, x, .17, z, 0x383c42).snow(s - .04, .07, s - .04, x, .17 + h, z); for (const a of [0, 1, 2, 3]) k.at(x, .14 + h / 2, z, a * Math.PI / 2, () => k.box('solid', .012, h * .6, s * .66, s / 2 + .004, 0, 0, 0x3a3e45)); k.solid(x, z, s / 2, s / 2); }
   k.at(7.9, 0, pz, Math.PI / 2, () => k.gable(-1.62, 1.62, -1, 1.1, 2.6, .84, { body: false, color: WHITE, roof: 0x55443a, over: .16, gap: .18, lap: LAP }));
   k.box('solid', 2.1, .24, 3.24, 7.95, 2.5, pz, TRIM);
   k.box('solid', .1, 2.14, .95, M.x1 + .07, 1.2, pz, 0x17191b); wreath(k, M.x1 + .17, 1.62, pz, .27);

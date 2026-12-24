@@ -22,23 +22,33 @@ button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 #bar { display: block; height: 100%; background: var(--lamp); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
 #status { display: block; margin-top: .6rem; }
 .ready #load { display: none; }
-#hud { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; padding: 1rem clamp(1rem, 3vw, 2rem) calc(1rem + env(safe-area-inset-bottom)); pointer-events: none; transition: opacity .8s; }
+#hud { position: fixed; inset: auto 0 0; display: flex; gap: .6rem; align-items: flex-end; justify-content: space-between; padding: 1rem clamp(1rem, 3vw, 2rem) calc(1rem + env(safe-area-inset-bottom)); pointer-events: none; transition: opacity .8s; }
 [data-mode=title] #hud { opacity: 0; visibility: hidden; }
-#jumps { flex: 0 0 100%; display: flex; gap: .6rem; }
-#jumps button { padding-inline: 1.1rem; white-space: nowrap; }
-#count { flex: 1; }
+#menu, #menu > div { display: flex; gap: .6rem; }
+#menu { flex-direction: column; transition: opacity .25s, visibility .25s; }
+#menu button { white-space: nowrap; }
+.bare #menu { opacity: 0; visibility: hidden; }
+#toggle { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
+#toggle svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 #hud button { pointer-events: auto; background: rgba(10, 16, 36, .72); }
 #hud button:hover { background: rgba(26, 36, 70, .85); }
-#count { margin-left: auto; text-shadow: 0 1px 6px #000; text-align: right; }
+#count { position: fixed; top: calc(1rem + env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); text-shadow: 0 1px 6px #000; }
 #caption { position: fixed; left: 50%; bottom: calc(9.8rem + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(34rem, 88vw); margin: 0; text-align: center; font-size: 1.375rem; line-height: 1.35; text-wrap: balance; text-shadow: 0 0 4px rgba(5, 9, 22, .9), 0 1px 16px rgba(5, 9, 22, .95); opacity: 0; transition: opacity .7s; pointer-events: none; }
 #caption.on { opacity: 1; }
+.bare #caption { bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
+#pointer { position: fixed; left: 0; top: 0; opacity: 0; pointer-events: none; transition: opacity .5s; }
+#pointer.on { opacity: 1; }
+#pointer svg { position: absolute; left: -20px; top: -20px; fill: var(--lamp); stroke: rgba(12, 19, 38, .85); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 9px rgba(255, 190, 100, .7)); }
+#pointer span { position: absolute; bottom: 24px; left: 0; transform: translateX(-50%); white-space: nowrap; font-weight: 600; text-shadow: 0 0 4px rgba(5, 9, 22, .95), 0 1px 10px rgba(5, 9, 22, .95); }
+#pointer[data-side=left] span { left: -20px; transform: none; }
+#pointer[data-side=right] span { left: auto; right: -20px; transform: none; }
 #stick { position: fixed; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 2px solid rgba(243, 246, 252, .4); opacity: 0; pointer-events: none; transition: opacity .2s; }
 #stick.on { opacity: 1; }
 #nub { position: absolute; inset: 30px; border-radius: 50%; background: rgba(243, 246, 252, .5); }
 #nogl { display: none; }
 .nogl #nogl { display: block; } .nogl #load, .nogl #begin { display: none; }
-@media (max-width: 560px) { #count { position: fixed; top: calc(1rem + env(safe-area-inset-top)); right: 1rem; } }
-@media (max-width: 385px) { #hud button { padding-inline: .7rem; font-size: 1rem; } }
-@media (max-width: 345px) { #hud button { padding-inline: .5rem; font-size: .9375rem; } }
-@media (max-height: 480px) { h1 { font-size: 3rem; } #title p { margin: .5rem 0 .9rem; max-width: none; } #hud { gap: .4rem; padding-block: .6rem; } #hud button { min-height: 44px; } #jumps { gap: .4rem; } #caption { bottom: 7.4rem; } }
+@media (max-width: 430px) { #menu button { padding-inline: .8rem; } }
+@media (max-width: 385px) { #menu button { padding-inline: .55rem; font-size: .9375rem; } }
+@media (max-width: 345px) { #hud, #menu, #menu > div { gap: .35rem; } #menu button { padding-inline: .4rem; font-size: .875rem; } }
+@media (max-height: 480px) { h1 { font-size: 3rem; } #title p { margin: .5rem 0 .9rem; max-width: none; } #hud { gap: .4rem; padding-block: .6rem; } #hud button { min-height: 44px; } #menu, #menu > div { gap: .4rem; } #caption { bottom: 7.4rem; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }

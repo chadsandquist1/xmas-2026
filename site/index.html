@@ -28,14 +28,21 @@
     <p id="nogl">This walk needs 3D graphics, which this browser couldn’t start. Try a current version of Safari or Chrome.</p>
   </main>
   <p id="caption" role="status"></p>
+  <div id="pointer" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M20 35 5 17h9V5h12v12h9z"/></svg><span></span></div>
   <div id="stick"><div id="nub"></div></div>
   <div id="hud">
-    <div id="jumps">
-      <button data-stop="Into the park">Shortcut: Park</button>
-      <button data-stop="The fountain">Shortcut: Fountain</button>
+    <div id="menu">
+      <div id="jumps">
+        <button data-stop="Into the park">Park</button>
+        <button data-stop="The fountain">Fountain</button>
+        <button data-stop="The Tranquility Garden">Garden</button>
+      </div>
+      <div>
+        <button id="mode">Walk on your own</button>
+        <button id="sound" aria-pressed="false">Music off</button>
+      </div>
     </div>
-    <button id="mode">Walk on your own</button>
-    <button id="sound" aria-pressed="false">Music off</button>
+    <button id="toggle" aria-controls="menu" aria-expanded="true" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
     <span id="count"></span>
   </div>
   <script type="module" src="js/main.js"></script>

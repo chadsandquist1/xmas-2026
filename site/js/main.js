@@ -365,6 +365,7 @@ addEventListener('keydown', e => { const k = KEY[e.code]; if (!k || S.mode === '
 addEventListener('keyup', e => S.keys.delete(KEY[e.code])); addEventListener('blur', () => S.keys.clear());
 $('begin').addEventListener('click', begin); $('mode').addEventListener('click', toggleMode);
 for (const b of document.querySelectorAll('#jumps button')) b.addEventListener('click', () => jump(route.stops.find(s => s.name === b.dataset.stop).d));
+$('toggle').addEventListener('click', () => $('toggle').setAttribute('aria-expanded', !document.body.classList.toggle('bare')));
 $('sound').addEventListener('click', () => { sound.on ? sound.set(false) : sound.start(); syncSound(); });
 document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
@@ -390,7 +391,7 @@ function advance(dt) {
     S.vx = lerp(S.vx || 0, (-s * f + c * r) * v, 1 - Math.exp(-dt * 8)); S.vz = lerp(S.vz || 0, (-c * f - s * r) * v, 1 - Math.exp(-dt * 8));
     [S.x, S.z] = collide(S.x + S.vx * dt, S.z + S.vz * dt); S.y = lerp(S.y, height(S.x, S.z) + EYE, 1 - Math.exp(-dt * 10));
   }
-  const b0 = S.bob; S.bob += moving * dt * (S.mode === 'tour' ? .95 : 1.35); if (Math.floor(b0) !== Math.floor(S.bob)) sound.step();
+  S.bob += moving * dt * (S.mode === 'tour' ? .95 : 1.35);
   const amp = calm ? 0 : Math.min(1, moving / 1.6) * .024;
   camera.position.set(S.x, S.y + Math.abs(Math.sin(S.bob * Math.PI)) * amp, S.z);
   camera.rotation.set(clamp(S.pitch + S.op, -1.3, 1.3), S.yaw + S.oy, 0);
@@ -409,11 +410,27 @@ function meetDogs(dt, t) {
   }
 }
 
+// An arrow to the nearest dog still hiding: over the dog when it is in view, otherwise at the edge of the screen on that side.
+const AIM = new T.Vector3(), CLOSE = 40;
+function pointToDog(t) {
+  const el = $('pointer'); let near = null, best = CLOSE;
+  if (S.mode !== 'title' && !jumping) for (const d of dogs) { const q = Math.hypot(camera.position.x - d.x, camera.position.z - d.z); if (!d.found && q < best) { best = q; near = d; } }
+  el.classList.toggle('on', !!near); if (!near) return;
+  AIM.set(near.x, near.g.position.y + near.h + .35, near.z).applyMatrix4(camera.matrixWorldInverse);
+  const w = innerWidth, h = innerHeight, f = h / (2 * Math.tan(camera.fov * Math.PI / 360)), ahead = AIM.z < -.5, k = f / Math.max(.5, Math.abs(AIM.z));
+  const x = w / 2 + AIM.x * k, y = h / 2 - AIM.y * k, l = 46, r = w - 46, top = 92, low = h - (h < 480 ? 150 : 215), seen = ahead && x > l && x < r && y > top && y < low;
+  let px = clamp(x, l, r), py = clamp(y, top, low), turn = 0;
+  if (seen) py -= 30 + (calm ? 0 : Math.sin(t * 3.2) * 5);
+  else { if (!ahead) { px = AIM.x < 0 ? l : r; py = clamp(h * .5, top, low); } turn = !ahead || x < l || x > r ? (px < w / 2 ? 90 : -90) : y < top ? 180 : 0; }
+  el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`; el.firstElementChild.style.transform = `rotate(${turn}deg)`;
+  el.dataset.side = turn === 90 ? 'left' : turn === -90 ? 'right' : ''; const say = `${near.name}, ${Math.max(5, Math.round(best * 3.281 / 5) * 5)} ft`; if (el.lastElementChild.textContent !== say) el.lastElementChild.textContent = say;
+}
+
 let last = 0, slow = 0, frames = 0, acc = 0;
 function tick(now) {
   const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw), t = shared.uTime.value += dt; last = now;
   advance(dt); L.uniforms.uTime.value = t; snowfall.uTime.value = t; snowfall.uCam.value.copy(camera.position);
-  camera.updateMatrixWorld(); forest.update(camera); L.update(camera, phone); meetDogs(dt, t);
+  camera.updateMatrixWorld(); forest.update(camera); L.update(camera, phone); meetDogs(dt, t); pointToDog(t);
   const st = (t % 80) / 24; sleigh.visible = st > .25 && st < 1.25; if (sleigh.visible) { const a = 2.5 - (st - .25) * 1.5; sleigh.position.set(camera.position.x - Math.sin(a) * 380, 165 + Math.sin(st * 5) * 6, camera.position.z + Math.cos(a) * 380); sleigh.lookAt(camera.position); }
   for (const m of smoke) { const u = (t * .07 + m.userData.o) % 1; m.position.set(3.9 + u * 1.6 + Math.sin(u * 7 + m.userData.o * 9) * .25, height(8, -3) + 7.9 + u * 4.5, 8.74 + u * .8); m.scale.setScalar(.5 + u * 2.4); m.material.opacity = Math.sin(u * 3.14) * .3; m.quaternion.copy(camera.quaternion); }
   film.render(scene, camera, t);

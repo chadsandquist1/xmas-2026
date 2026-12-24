@@ -1,4 +1,4 @@
-// Two public-domain carols on a synthesized music box, plus footsteps in snow. No audio files.
+// Two public-domain carols on a synthesized music box. No audio files.
 const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = s => 12 * (+s[1] + 1) + N[s[0]];
 const parse = s => s.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); return [n === '-' ? null : midi(n), +d]; });
@@ -20,7 +20,6 @@ export class Sound {
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2; }
     const rev = c.createConvolver(); rev.buffer = ir; const wet = c.createGain(); wet.gain.value = .5; rev.connect(wet).connect(this.master);
     this.bus = c.createGain(); this.bus.gain.value = .5; this.bus.connect(this.master); this.bus.connect(rev);
-    this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); { const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     this.next = c.currentTime + .8; this.song = 0;
     this.timer = setInterval(() => this.schedule(), 500);
     this.set(true);
@@ -47,7 +46,5 @@ export class Sound {
     for (const [n, d] of s.notes) { if (n) { this.bell(n + 12, t, .16, 2.2); if (d >= 2) this.bell(n, t + q * .5, .05, 1.6); } t += d * q; }
     this.next = t + 3;
   }
-  burst(f, v, d, t0 = 0) { const c = this.ctx; if (!c || !this.on) return; const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + t0; s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = .8; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b).connect(g).connect(this.master); s.start(t, Math.random() * .6, d + .05); }
-  step() { const f = 1500 + Math.random() * 900; this.burst(f, .085, .13); this.burst(f * 1.5, .05, .1, .07); }
   found() { if (this.ctx && this.on) [79, 84, 88, 91].forEach((n, i) => this.bell(n, this.ctx.currentTime + i * .11, .15, 1.6)); }
 }

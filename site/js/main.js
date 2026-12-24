@@ -67,7 +67,7 @@ function plantTrees() {
   };
   const put = (x, z, h, kind, o = {}) => {
     const wide = kind === 'fir' ? .86 + r() * .3 : 1, v = .8 + r() * .35;
-    trees.push({ x, z, h, kind, yaw: r() * 6.28, wide, tint: tint.clone().setRGB(v * (.9 + r() * .1), v, v * (.92 + r() * .25)), lights: r() < .9 ? (kind === 'bare' ? (r() < .72 ? 'warm' : pick()) : pick()) : null, ...o });
+    trees.push({ x, z, h, kind, yaw: r() * 6.28, wide, tint: tint.clone().setRGB(v * (.9 + r() * .1), v, v * (.92 + r() * .25)), lights: kind === 'bare' ? (r() < .72 ? 'warm' : pick()) : pick(), ...o });
   };
   put(-125, 46, 17.5, 'fir', { lights: 'gold', dense: true, star: true, wide: 1.05 });
   for (const [px, py, h, k] of SOLO) { const [x, z] = P(px, py); put(x, z, h, k === 'c' ? 'fir' : 'bare', { lights: 'warm' }); }
@@ -250,7 +250,7 @@ async function build() {
   const trees = plantTrees(); forest = new Forest(scene, trees, phone ? 20 : 34);
   await step(.7, 'Untangling the lights');
   const contacts = [];
-  for (const t of trees) { contacts.push([t.x, t.z, t.kind === 'fir' ? t.h * .2 : t.kind === 'column' ? 1.3 : 1.1, .55]); solids.push({ x: t.x, z: t.z, r: t.kind === 'fir' ? Math.min(1.5, t.h * .11) : t.kind === 'column' ? .8 : .45 }); if (t.lights) { dressTree(L, t, forest.anchors); const R = t.dense ? 15 : t.kind === 'fir' ? 2.6 + t.h * .34 : t.kind === 'column' ? 2.6 : 2 + t.h * .28; glow.push([t.x, t.z, R, SPILL[t.lights], t.dense ? 1 : .62]); if (t.dense) glow.push([t.x, t.z, 9, SPILL.gold, .7]); } }
+  for (const t of trees) { contacts.push([t.x, t.z, t.kind === 'fir' ? t.h * .2 : t.kind === 'column' ? 1.3 : 1.1, .55]); solids.push({ x: t.x, z: t.z, r: t.kind === 'fir' ? Math.min(1.5, t.h * .11) : t.kind === 'column' ? .8 : .45 }); if (t.lights) { dressTree(L, t, forest.anchors); const R = t.dense ? 15 : t.kind === 'fir' ? 2.6 + t.h * .34 : t.kind === 'column' ? 2.6 : 2 + t.h * .28; glow.push([t.x, t.z, R, SPILL[t.lights], t.dense ? 1 : .8]); if (t.dense) glow.push([t.x, t.z, 9, SPILL.gold, .7]); } }
   L.build(scene);
   shared.uMask.value = groundMask(contacts); shared.uGlow.value = glowMap(glow);
   await step(.85, 'Letting it snow');

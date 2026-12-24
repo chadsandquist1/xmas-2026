@@ -202,12 +202,34 @@ export function buildMaterials() {
     concrete: std({ map: concrete }, { spill: 1.1 }), pavers: std({ map: pavers }, { spill: 1.1 }),
     glow: new T.MeshBasicMaterial({ vertexColors: true }),
     window: new T.MeshBasicMaterial({ map: tex(windowArt(false)) }),
-    picture: new T.MeshBasicMaterial({ map: tex(windowArt(true)) }),
+    picture: new T.MeshBasicMaterial({ map: tex(windowArt(true)) }), giant: new T.MeshBasicMaterial({ map: tex(giantTreeArt()) }),
     ice: std({ roughness: .15, transparent: true, opacity: .42, depthWrite: false }, { spill: 2.4 }),
   };
 }
 
 // A lamplit room seen through glass: curtains, a lamp's falloff, and the family tree in the big one.
+// The living room, filled wall to wall by the bottom of a tree far too tall for it. The window spans y 1.725 to 3.475 m; the tip is out on the roof at 5.4.
+function giantTreeArt() {
+  const r = rng(24), W = 1024, H = 588, S = W / 3.05;
+  return canvas(W, H, (g, w, h) => {
+    const k = g.createRadialGradient(w * .5, h * .5, 20, w * .5, h * .5, w * .62); k.addColorStop(0, '#ffe3a6'); k.addColorStop(.45, '#f0a957'); k.addColorStop(1, '#6d3412'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(80,34,14,.6)'; g.fillRect(0, h * .9, w, h * .1);
+    const cw = w * .075; for (const x0 of [0, w - cw]) for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? 'rgba(255,214,150,.9)' : 'rgba(205,140,80,.9)'; g.fillRect(x0 + i * cw / 6, 0, cw / 6 + 1, h); }
+    const half = y => 1.3 * (5.4 - y) / 3.65 * S, yOf = py => 3.475 - py / S;
+    // boughs, laid from the bottom up so each row hangs over the one beneath
+    for (let row = 15; row >= -2; row--) {
+      const y = row * 38 + 20, R = half(yOf(y)), n = Math.round(R / 13);
+      for (let i = 0; i <= n; i++) {
+        const u = (i / n * 2 - 1) + (r() - .5) * .08, x = w / 2 + u * R * .9, L = 58 + r() * 34, dir = Math.PI / 2 - u * 1.05 + (r() - .5) * .3, shade = .55 + .45 * (1 - Math.abs(u)) + (r() - .5) * .25;
+        for (let j = 0; j < 26; j++) { const t = j / 26, px = x + Math.cos(dir) * L * t, py = y + Math.sin(dir) * L * t * .8, nl = 15 * (1 - t * .65); for (const e of [-1, 1]) { const b = dir + e * (.75 + r() * .3); g.strokeStyle = `rgb(${18 + 30 * shade * t | 0},${46 + 62 * shade * (.4 + t * .6) | 0},${28 + 26 * shade * t | 0})`; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(b) * nl, py + Math.sin(b) * nl); g.stroke(); } }
+      }
+    }
+    for (let i = 0; i < 46; i++) { const y = r() * h * .94, u = r() * 1.7 - .85, x = w / 2 + u * half(yOf(y)), q = 9 + r() * 7, c = ['#c4161f', '#d9a441', '#2f62c8', '#e9e4da', '#b32a7a'][i % 5], o = g.createRadialGradient(x - q * .35, y - q * .4, 1, x, y, q); o.addColorStop(0, '#fff'); o.addColorStop(.25, c); o.addColorStop(1, '#2a0d0d'); g.fillStyle = o; g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); }
+    // presents crowded against the glass
+    for (const [x, bw, bh, c, d] of [[120, 120, 70, '#a8202a', '#f0d9a0'], [790, 130, 84, '#1f5a86', '#eef2f6'], [255, 90, 52, '#2c6b40', '#f0d9a0'], [700, 80, 46, '#c9973e', '#8c1a22']]) { g.fillStyle = c; g.fillRect(x, h - 8 - bh, bw, bh); g.fillStyle = d; g.fillRect(x + bw / 2 - 7, h - 8 - bh, 14, bh); g.fillRect(x, h - 8 - bh * .62, bw, 11); }
+    g.fillStyle = '#f1efe9'; for (const [x, y, a, b] of [[0, 0, w, 13], [0, h - 13, w, 13], [0, 0, 13, h], [w - 13, 0, 13, h], [w * .23, 0, 16, h], [w * .77 - 16, 0, 16, h]]) g.fillRect(x, y, a, b);
+  });
+}
 function windowArt(big) {
   const r = rng(big ? 5 : 3);
   return canvas(big ? 512 : 128, big ? 256 : 192, (g, w, h) => {

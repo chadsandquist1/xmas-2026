@@ -43,6 +43,21 @@ function rearWing(k, a, host, color, over = .45) {
   }
 }
 
+// The living room tree is too tall for the living room: its bottom fills the picture window and its top metre has come out through the roof.
+export const ROOF_TREE = { x: 5.88, z: 5.1, h: 1.18, lift: 4.28, wide: 1.75 };
+function roofTree(k, r) {
+  const { x, z } = ROOF_TREE, slope = .51, roofY = q => 3.88 + (6.17 - q) * .558 + .42;
+  // lights glimpsed on the part indoors, just behind the glass
+  for (let i = 0; i < 150; i++) { const v = 1.8 + r() ** 1.15 * 1.6, R = 1.3 * (5.4 - v) / 3.65, q = z + (r() * 2 - 1) * R * .92; if (Math.abs(Math.abs(q - z) - .8) < .06) continue; k.bulb(6.27, v, q, PALETTES.multi[i % 5], .2, i % 3 ? 0 : 1); }
+  // burst shingles and shoved-up snow round the hole
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + r() * .2, q = .4 + r() * .16, X = x + Math.cos(a) * q * .8, Z = z + Math.sin(a) * q; k.box('shingle', .26, .025, .2, X, roofY(X) + .06 + r() * .1, Z, [0x3d3532, 0x54473f, 0x6b5a4c][i % 3], Math.sin(a) * (.5 + r() * .7), r() * .6, -slope + Math.cos(a) * (.4 + r() * .7)); }
+  for (let i = 0; i < 16; i++) { const a = r() * 6.283, q = .58 + r() * .35, s = .1 + r() * .14, X = x + Math.cos(a) * q * .7, Z = z + Math.sin(a) * q; k.snow(s * 1.5, s, s * 1.3, X, roofY(X) + .02, Z, r(), r() * 3, r()); }
+  for (let i = 0; i < 7; i++) k.box('wood', .04, .3 + r() * .16, .05, x + Math.cos(i * .9) * .33, roofY(x) + .08, z + Math.sin(i * .9) * .36, 0xc79a63, Math.sin(i * .9) * .5, 0, -Math.cos(i * .9) * .5);
+  for (let i = 0; i < 46; i++) { const t = i / 46, a = i * 2.4, R = .46 * (1 - t); k.bulb(x + Math.cos(a) * R, 4.45 + t * .85, z + Math.sin(a) * R, PALETTES.multi[i % 5], .27, i % 3 ? 0 : 1); }
+  for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, q = .2 * (Math.abs(((i / 40 * 5) % 1) - .5) * 1.25 + .3); k.bulb(x, 5.56 + Math.cos(a) * q, z + Math.sin(a) * q, '#ffe2a0', .13); }
+  k.bulb(x + .03, 5.56, z, '#ffd070', .7, 1);
+}
+
 export function buildHouse(k, { icicles, wreath, r }) {
   const { main: M, mainRear: MR, wing: W, wingRear: WR } = HOUSE, back = Math.PI, north = Math.PI / 2, south = -Math.PI / 2;
   k.gable(M.x0, M.x1, M.z0, M.z1, M.eave, M.rise, { color: WHITE, roof: 0x7a4b36, gap: .26, lap: LAP });
@@ -73,10 +88,11 @@ export function buildHouse(k, { icicles, wreath, r }) {
     for (const d of [-1, 1]) { k.box('solid', .05, 1.46, .34, M.x1 + .04, 4.27, z + d * .87, 0xdfe0dd); for (let i = 0; i < 12; i++) k.box('solid', .02, .025, .27, M.x1 + .07, 3.66 + i * .11, z + d * .87, 0xb4b6b5); }
   }
   // living room window on its bracketed shelf, and the garden-level pair set in the stone
-  k.window(W.x1, 2.6, 5.1, 3.05, 1.75, 0, 'picture').box('solid', .46, .12, 3.9, W.x1 + .25, 1.58, 5.1, TRIM).snow(.46, .16, 3.9, W.x1 + .25, 1.71, 5.1);
+  k.window(W.x1, 2.6, 5.1, 3.05, 1.75, 0, 'giant').box('solid', .46, .12, 3.9, W.x1 + .25, 1.58, 5.1, TRIM).snow(.46, .16, 3.9, W.x1 + .25, 1.71, 5.1);
   for (let i = 0; i < 6; i++) k.box('solid', .34, .16, .1, W.x1 + .18, 1.45, 3.4 + i * .68, TRIM);
   k.string([W.x1 + .5, 1.64, 3.2], [W.x1 + .5, 1.64, 7], 'multi', { gap: .16, size: .17 });
   for (const z of [6.62, 3.65]) k.window(W.x1 + .06, .55, z, 1.15, .72);
+  roofTree(k, r);
   // garage: four sections with a row of lights, two barn lamps
   const gz = -5.36, gx = M.x1 + .07;
   k.box('solid', .1, 2.2, 4.9, gx, 1.08, gz, 0xe9e9e7).box('solid', .14, .16, 5.2, gx + .02, 2.26, gz, TRIM); for (const d of [-1, 1]) k.box('solid', .14, 2.2, .14, gx + .02, 1.1, gz + d * 2.52, TRIM);

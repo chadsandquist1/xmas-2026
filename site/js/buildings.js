@@ -1,6 +1,6 @@
 // Everything built by people: the house and yard, the neighbours, the museum, gazebo, fountain and displays.
 import * as T from '../vendor/three.min.js';
-import { LOT, height, rng, HOUSES, GARDEN, TG, WALKS, PLAZA, PATHS, LAWN_N, onConcrete } from './layout.js';
+import { LOT, drawnHeight, height, rng, HOUSES, GARDEN, TG, WALKS, PLAZA, PATHS, LAWN_N, onConcrete } from './layout.js';
 import { canvas, tex, lit } from './materials.js';
 import { PALETTES, SPILL } from './lights.js';
 import { buildHouse } from './house.js';
@@ -64,7 +64,7 @@ export class Kit {
   build(scene) {
     for (const [k, list] of Object.entries(this.bins)) {
       const mat = this.mats[k.split('|')[1]], m = new T.Mesh(T.mergeGeometries(list), mat);
-      m.castShadow = !['glow', 'window', 'picture', 'ice'].includes(k.split('|')[1]); m.receiveShadow = true; scene.add(m);
+      m.castShadow = !['glow', 'window', 'picture', 'giant', 'ice'].includes(k.split('|')[1]); m.receiveShadow = true; scene.add(m);
     }
     this.bins = {};
   }
@@ -121,11 +121,9 @@ export function buildHome(k, scene) {
     }
     k.solid((x0 + x1) / 2, (z0 + z1) / 2, L / 2, .1, a);
   };
-  // the whole property: both side lines from street to park, the back line with its park gate, and a low front run open at the drive
-  const { n: N, s: S, front: F, rear: R } = LOT;
+  // the back yard: both side lines from the house to the park, and the back line with its park gate. The front yard is open.
+  const { n: N, s: S, rear: R } = LOT;
   fence(4.8, N, R, N); fence(R, N, R, 4); fence(R, 8, R, S); fence(R, S, -4.3, S); fence(4.8, N, 4.8, -11.75); fence(-4.3, 8.9, -4.3, S);
-  fence(F, N, 4.8, N, .9); fence(-4.3, S, F, S, .9); fence(F, S, F, -2.3, .9); fence(F, -9.5, F, N, .9);
-  for (const z of [-2.3, -9.5]) { const h = y(F, z); k.box('wood', .2, 1.35, .2, F, h + .62, z, 0x9c7a52).snow(.28, .14, .28, F, h + 1.34, z).cyl('glow', .1, .1, .2, F, h + 1.5, z, 0xffd08a, 10).bulb(F, h + 1.52, z, '#ffc877', .6).spill(F, z, 4, SPILL.warm, .5); }
   // gate arch into the park
   for (const z of [4, 8]) { const h = y(-62, z); k.box('wood', .16, 2.8, .16, -62, h + 1.3, z, 0xa07850); k.string([-62, h + .2, z], [-62, h + 2.7, z], 'warm', { gap: .1, size: .16 }); }
   for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; k.bulb(-62, y(-62, 6) + 2.7 + Math.sin(a) * .9, 6 - Math.cos(a) * 2, PALETTES.warm[i % 3], .2); }
@@ -243,7 +241,7 @@ export function buildWalks(k) {
     pts.forEach(([x, z], i) => {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
       if (i) run += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
-      offs.forEach((o, j) => { const X = x + nx * o, Z = z + nz * o; p.push(X, height(X, Z) + lift[j] * (lift.length > 2 ? 1 + .3 * Math.sin(run * 1.7 + o) + .2 * Math.sin(run * 4.1) : 1), Z); u.push(j / (offs.length - 1), run / len); });
+      offs.forEach((o, j) => { const X = x + nx * o, Z = z + nz * o; p.push(X, drawnHeight(X, Z) + lift[j] * (lift.length > 2 ? 1 + .3 * Math.sin(run * 1.7 + o) + .2 * Math.sin(run * 4.1) : 1), Z); u.push(j / (offs.length - 1), run / len); });
       if (i && !(skip && skip(x + nx * offs[1], z + nz * offs[1]))) for (let j = 0; j < offs.length - 1; j++) { const n = offs.length, q = (i - 1) * n + j; idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); }
     });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(idx); g.computeVertexNormals();
@@ -346,6 +344,9 @@ export function buildGarden(k) {
   // clipped arborvitae arches over each way in (the trees themselves are planted with the rest)
   for (const [p, q] of G.entries) { const A = at(p), B = at(q); for (let j = 0; j <= 46; j++) { const t = j / 46, a = t * Math.PI, u = (1 - Math.cos(a)) / 2; for (const o of [-.12, .12]) k.bulb(A[0] + (B[0] - A[0]) * u + o, A[1] + 1.4 + Math.sin(a) ** .7 * 1.9, A[2] + (B[2] - A[2]) * u, PALETTES.cool[j % 3], .28); } k.spill((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, 4, SPILL.cool, .6); }
   for (const s of G.stones) { const [x, y, z] = at(s), q = .28 + r() * .24, g = rock(q, r); k.add('frosted', g, x, y + q * .22, z, [0x7a7470, 0x6b6a6c, 0x85796c][r() * 3 | 0], 0, r() * 3, 0).solid(x, z, q, q * .8); }
+  // underplanting on the mound: rounded evergreens and red-twig dogwood
+  for (const [px, py, s, pal] of [[840, 430, .5, 'warm'], [775, 395, .42, 'multi'], [890, 400, .4, 'cool'], [955, 455, .5, 'warm'], [860, 480, .42, 'red'], [995, 560, .45, 'cool'], [515, 470, .45, 'warm'], [580, 545, .5, 'multi'], [640, 465, .4, 'cool'], [690, 625, .5, 'warm'], [610, 690, .42, 'green'], [545, 590, .4, 'warm'], [745, 645, .4, 'multi']]) { const [x, , z] = at([px, py]); shrub(k, x, z, s, pal, r); }
+  for (const p of [[820, 395], [700, 440], [935, 565], [650, 605], [530, 555], [590, 460], [880, 555]]) { const [x, y, z] = at(p); for (let j = 0; j < 40; j++) { const a = r() * 6.28, q = .12 + r() * .5; k.bar('solid', [x + Math.cos(a) * .08, y - .05, z + Math.sin(a) * .08], [x + Math.cos(a) * q, y + .7 + r() * .7, z + Math.sin(a) * q], .009, 0x8f2a2c); } k.spill(x, z, 2, SPILL.red, .35); }
   const bench = (x, y, z, ry) => k.at(x, y, z, ry, () => { for (let j = 0; j < 4; j++) k.box('wood', .1, .04, 1.7, -.18 + j * .13, .45, 0, 0x5a4634).box('wood', .03, .09, 1.7, -.32 - j * .02, .58 + j * .12, 0, 0x5a4634); k.snow(.5, .16, 1.65, 0, .54, 0); for (const q of [-.75, .75]) k.box('solid', .5, .45, .06, 0, .22, q, 0x1b1d20); k.solid(0, 0, .4, .9); });
   for (const [px, py, ry] of G.benches) { const [x, y, z] = at([px, py]); bench(x, y, z, ry); }
   { const [x, y, z] = at(G.swing); k.at(x, y, z, -.75, () => { for (const q of [-1.2, 1.2]) for (const x of [-.35, .35]) k.box('wood', .12, 2.4, .12, x, 1.2, q, 0x8d6a48); for (let i = -1; i <= 1; i++) k.box('wood', .1, .14, 3, i * .35, 2.45, 0, 0x8d6a48).snow(.14, .1, 3, i * .35, 2.56, 0); k.box('wood', .45, .06, 1.6, 0, .55, 0, 0x9a6a42).box('wood', .05, .5, 1.6, -.24, .82, 0, 0x9a6a42).snow(.42, .13, 1.55, .02, .64, 0); for (const q of [-.75, .75]) k.bar('solid', [0, .6, q], [0, 2.4, q], .025, 0x222222); k.string([.42, 2.4, -1.4], [.42, 2.4, 1.4], 'cool', { gap: .11, size: .22 }).spill(0, 0, 4, SPILL.cool, .6).solid(0, 0, .5, 1.3); }); }

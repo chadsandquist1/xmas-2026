@@ -1,10 +1,11 @@
 import * as T from '../vendor/three.min.js';
-import { LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
+import { GRID, LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
 import { canvas, tex, groundMask, glowMap, lit, shared, buildMaterials } from './materials.js';
 import { Forest } from './trees.js';
 import { Lights, PALETTES, SPILL, dressTree } from './lights.js';
 import { Kit, buildHome, buildHood, buildPark, buildGarden, buildWalks } from './buildings.js';
 import { LAB_TREES, LAB, buildLabyrinth } from './labyrinth.js';
+import { ROOF_TREE } from './house.js';
 import { FOUNTAIN_FIRS } from './fountain.js';
 import { Sound } from './audio.js';
 
@@ -77,6 +78,7 @@ function plantTrees() {
   for (const [px, py, h, k] of SOLO) { const [x, z] = P(px, py); put(x, z, x < LOT.rear ? h * 1.8 : h, k === 'c' ? 'fir' : 'bare', { lights: 'warm' }); }
   // the yard's own trees, placed from the photos
   for (const [x, z, h, k, l] of [[7.6, 9.4, 6.5, 'fir', 'cool'], [12, -17.5, 12, 'bare', 'warm'], [-22.9, 8.8, 9, 'bare', 'warm'], [-15.4, -4, 5.5, 'bare', 'cool'], [-13.3, -7.6, 6.5, 'bare', 'warm'], [-34, 8.4, 11, 'bare', 'warm'], [-38, 9.9, 14, 'fir', 'multi'], [-36, -15.6, 9, 'bare', 'warm'], [-46, -15.4, 17, 'bare', 'warm']]) put(x, z, h, k, { lights: l });
+  put(ROOF_TREE.x, ROOF_TREE.z, ROOF_TREE.h, 'fir', { lights: 'multi', lift: ROOF_TREE.lift, wide: ROOF_TREE.wide, tint: new T.Color(.34, .78, .4) });
   // seven Moonglow junipers down the north fence, silver-blue, and the transplanted arborvitae by the shed
   for (let i = 0; i < 7; i++) put(-18.2 - i * 1.83, -11.15, 6.1 + r() * .9, 'fir', { lights: i % 2 ? 'blue' : 'cool', wide: .84, tint: new T.Color(.86, 1.08, 1.3) });
   put(-34.4, -7.7, 2.8, 'column', { lights: 'warm', wide: 1.3 });
@@ -86,6 +88,8 @@ function plantTrees() {
   const garden = (list, h0, h1, kind, lights) => list.forEach((p, i) => { const [x, z] = TG(...p); put(x, z, h0 + r() * (h1 - h0), kind, { lights: Array.isArray(lights) ? lights[i % lights.length] : lights }); });
   garden(GARDEN.conifers, 6, 8.5, 'fir', ['cool', 'blue', 'warm']); garden(GARDEN.arborvitae, 3.6, 4.4, 'column', 'cool'); garden(GARDEN.columnar, 5, 6, 'column', ['warm', 'cool']);
   garden(GARDEN.small, 3.6, 4.8, 'bare', ['warm', 'cool', 'warm']); garden(GARDEN.entries.flat(), 3.6, 3.9, 'column', 'cool'); garden([GARDEN.specimen], 8, 8, 'bare', 'warm');
+  const bark = { silver: [.84, 1.08, 1.32], green: [.9, 1, .92], gold: [1.35, 1.2, .62], birch: [2.7, 2.65, 2.5], maple: [1.5, .8, .7] };
+  for (const [px, py, h, kind, c, lights] of GARDEN.mound) { const [x, z] = TG(px, py); put(x, z, h, kind, { lights, tint: new T.Color(...bark[c]), ...(kind === 'fir' ? { wide: .8 + r() * .3 } : {}) }); }
   garden([[430, 200], [482, 157], [555, 135], [630, 137], [703, 148]], 1.6, 2, 'fir', 'blue');
   for (let x = 330; x < 1330; x += 36) garden([[x, 1070]], 2.7, 3, 'column', x % 72 < 36 ? 'cool' : 'warm'); for (let z = 595; z < 950; z += 36) garden([[1425, z]], 2.7, 3, 'column', 'cool');
   let stand = SOLO.filter(s => P(s[0], s[1])[0] < LOT.rear).length;
@@ -132,7 +136,7 @@ function plantTrees() {
 
 // ---------- ground ----------
 function makeGround() {
-  const nx = phone ? 220 : 300, nz = Math.round(nx * WORLD.d / WORLD.w), g = new T.PlaneGeometry(WORLD.w, WORLD.d, nx, nz);
+  const { nx, nz } = GRID, g = new T.PlaneGeometry(WORLD.w, WORLD.d, nx, nz);
   g.rotateX(-Math.PI / 2); g.translate(WORLD.cx, 0, WORLD.cz);
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
   g.computeVertexNormals();

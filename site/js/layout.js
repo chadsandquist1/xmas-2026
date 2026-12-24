@@ -26,9 +26,19 @@ export function height(x, z) {
   // the patio and pool sit a metre above the street; the garden and junipers lie 6 ft (1.83 m) below them, at the foot of a grassy knoll
   const low = (1 - ss(-8.3, -2.6, z)) * (1 - ss(31, 38, -x));
   h += ((1 - low) * ss(-4.4, 2.5, -x) - low * .83 * ss(3, 14, -x)) * (1 - ss(34, 60, -x)) * (1 - ss(13, 17, z)) * (1 - ss(17, 22, -z));
+  h += 1.7 * (1 - ss(.15, 1, Math.hypot((x + 189.07) / 8.7, (z - 171.6) / 4.1))); // the planted mound in the middle of the Tranquility Garden
   const wild = ss(66, 90, -x) * ss(6, 20, Math.abs(x + 217));
   h += wild * 0.28 * (Math.sin(x * 0.11 + z * 0.05) + Math.sin(z * 0.13 - x * 0.04));
   return h;
+}
+
+// The snow is drawn as a grid of triangles, a little coarser on phones. Paths lie on that surface, not the ideal curve, so none sink into it.
+export const GRID = { nx: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600 ? 220 : 300, get nz() { return Math.round(this.nx * WORLD.d / WORLD.w); } };
+export function drawnHeight(x, z) {
+  const sx = WORLD.w / GRID.nx, sz = WORLD.d / GRID.nz, x0 = WORLD.cx - WORLD.w / 2, z0 = WORLD.cz - WORLD.d / 2, i = Math.floor((x - x0) / sx), j = Math.floor((z - z0) / sz), u = (x - x0) / sx - i, v = (z - z0) / sz - j;
+  const h = (a, b) => height(x0 + (i + a) * sx, z0 + (j + b) * sz), B = h(0, 1), D = h(1, 0);
+  if (u + v < 1) { const A = h(0, 0); return A + (D - A) * u + (B - A) * v; }
+  const C = h(1, 1); return C + (B - C) * (1 - u) + (D - C) * (1 - v);
 }
 
 // Tranquility Garden, traced from the park's own plan. Plan pixels to metres, tied to the rock garden path at the moon door.
@@ -42,6 +52,9 @@ export const GARDEN = {
   arborvitae: [[343, 250], [325, 296], [316, 340], [314, 388], [306, 437], [288, 484], [261, 517], [238, 563], [203, 605], [181, 657], [174, 710], [193, 760]],
   columnar: [[975, 150], [1040, 170], [1097, 197], [1148, 235], [1190, 270], [420, 127], [468, 97], [530, 80], [597, 75], [662, 77]],
   small: [[310, 614], [255, 656], [247, 729], [437, 643], [526, 883], [457, 963], [550, 963], [1126, 495], [1215, 460], [1203, 541], [1186, 645], [1132, 708], [1140, 783], [1167, 883], [1118, 968]],
+  // the mound: plan px, py, height, kind, colour, lights
+  mound: [[735, 400, 5.6, 'fir', 'silver', 'cool'], [860, 372, 6.8, 'fir', 'green', 'multi'], [930, 352, 4.6, 'column', 'green', 'warm'], [978, 402, 5.4, 'fir', 'gold', 'gold'], [910, 440, 5.6, 'bare', 'birch', 'warm'], [960, 540, 3.2, 'fir', 'green', 'red'], [890, 520, 4.3, 'column', 'silver', 'cool'], [832, 512, 3, 'fir', 'silver', 'blue'], [760, 466, 3.8, 'bare', 'maple', 'red'], [702, 398, 4.2, 'column', 'green', 'cool'], [792, 350, 5.2, 'bare', 'birch', 'cool'], [1034, 520, 3.3, 'fir', 'gold', 'warm'], [926, 490, 6, 'fir', 'silver', 'warm'],
+    [600, 420, 7, 'fir', 'green', 'warm'], [540, 432, 5, 'column', 'gold', 'green'], [480, 445, 4.6, 'bare', 'birch', 'warm'], [560, 492, 5.8, 'fir', 'silver', 'cool'], [622, 522, 4.6, 'bare', 'maple', 'multi'], [500, 520, 3.7, 'fir', 'gold', 'gold'], [662, 560, 6.2, 'fir', 'silver', 'blue'], [600, 592, 4.3, 'column', 'green', 'warm'], [722, 590, 4.8, 'bare', 'birch', 'cool'], [572, 650, 3.3, 'fir', 'green', 'red'], [642, 652, 5, 'fir', 'green', 'multi'], [782, 604, 2.9, 'fir', 'gold', 'warm']],
   stones: [[555, 193], [583, 180], [658, 188], [684, 214], [725, 212], [853, 305], [1027, 438], [1013, 463], [1040, 468], [1017, 500], [975, 505], [1152, 338], [545, 826], [305, 793], [328, 793], [313, 822], [368, 993], [375, 1016], [620, 957], [642, 980], [613, 980], [1110, 660], [1100, 686], [1284, 875], [1270, 577], [1220, 940], [1247, 970], [1210, 968]],
   benches: [[1062, 283, 1.0], [297, 718, .3], [1376, 695, 3.1]],
   swing: [435, 262], specimen: [800, 457], sculpture: [1045, 580], fan: [760, 690], moon: [1255, 418],
@@ -176,7 +189,7 @@ export const HOUSES = [ // neighbours: x, z, facing (radians, 0 = faces east), l
 
 // Tree stands read off the aerial: centre px, py, spread rx, ry, count, share that are evergreens
 // 7000 West Shore Drive's lot lines. North and south from the landscape plan; the back line from the aerial.
-export const LOT = { n: -12.4, s: 11.6, front: 21.6, rear: -62 };
+export const LOT = { n: -12.4, s: 11.6, rear: -62 };
 export const STANDS = [
   [235, 170, 22, 40, 6, .8], [270, 255, 32, 22, 7, .9], [325, 235, 22, 45, 8, .9], [380, 320, 42, 48, 14, .95],
   [415, 270, 28, 22, 4, .8], [385, 470, 46, 42, 13, .85], [300, 415, 20, 14, 3, 0], [340, 440, 22, 20, 3, .1],

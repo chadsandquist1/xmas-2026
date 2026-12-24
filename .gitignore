@@ -11,3 +11,6 @@ tfplan
 .env.*
 *.pem
 *.key
+
+# original reference photos: large, and the phone ones may carry GPS data
+inspiration_images/

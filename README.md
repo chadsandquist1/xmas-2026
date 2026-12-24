@@ -1,18 +1,25 @@
 # xmas-2026
 
-A static site on S3 + CloudFront.
+A 3D Christmas-evening walk from 7000 West Shore Drive, out the back gate and through Arneson Acres Park in Edina, Minnesota. Phones first, no build step, no servers.
 
 ```
-site/        the website (placeholder page for now)
+site/        the website: plain HTML, CSS and JavaScript modules
+  js/layout.js      the real place in metres: walk route, paths, tree stands, gardens, dogs
+  js/buildings.js   house, yard, neighbours, museum, gazebo, fountain, Tranquility Garden
+  js/labyrinth.js   the stone labyrinth (a true single path)
+  js/trees.js, lights.js, materials.js, audio.js, main.js
+  vendor/           three.js r188, bundled and minified
 terraform/   private S3 bucket + CloudFront distribution (state in s3://bramble-dash-tfstate-741448928264/xmas-2026/)
 bootstrap/   one-time IAM role so GitHub Actions can deploy without AWS keys
 ```
 
+Run it locally with `python3 -m http.server 4180 --directory site`, then open http://127.0.0.1:4180.
+
+Positions come from an aerial photo and OpenStreetMap (© OpenStreetMap contributors). The reference photos stay out of git (`inspiration_images/`).
+
 Pull requests run a secret scan and post a Terraform plan. Pushing to `main` runs the secret scan, then deploys.
 
-## One-time CI setup
-
-Do this before the first push to `main`, or the deploy will fail.
+## One-time CI setup (already done)
 
 1. `cd bootstrap && terraform init && terraform apply` (with your admin AWS credentials). Note the `github_actions_role_arn` output.
 2. GitHub → Settings → Secrets and variables → Actions → secret `AWS_ROLE_ARN` = that ARN.

@@ -11,6 +11,7 @@ locals {
     jpg         = "image/jpeg"
     svg         = "image/svg+xml"
     ico         = "image/x-icon"
+    woff2       = "font/woff2"
   }
 
   site_files = fileset(local.site_dir, "**")

@@ -1,0 +1,218 @@
+// Textures are all painted at load time, so there is nothing big to download.
+import * as T from '../vendor/three.min.js';
+import { WORLD, WALKS, PLAZA, PATHS, ROADS, DRIVES, rng, ss } from './layout.js';
+
+export function canvas(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  return c;
+}
+export function tex(c, { srgb = true, repeat = false, aniso = 4 } = {}) {
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace;
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = aniso;
+  return t;
+}
+const MAPW = 2048, MAPH = Math.round(2048 * WORLD.d / WORLD.w);
+function worldCanvas(scale, draw) {
+  return canvas(Math.round(MAPW * scale), Math.round(MAPH * scale), (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    g.setTransform(w / WORLD.w, 0, 0, h / WORLD.d, -(WORLD.cx - WORLD.w / 2) * w / WORLD.w, -(WORLD.cz - WORLD.d / 2) * h / WORLD.d);
+    draw(g);
+  });
+}
+
+// red = shovelled walk, green = road or driveway, blue = darkening where snow meets things
+export function groundMask(contacts) {
+  return tex(worldCanvas(1, g => {
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = g.lineJoin = 'round';
+    const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); };
+    for (const [w, ...pts] of ROADS) { line(pts, w + .7, 'rgb(0,70,0)'); line(pts, w, 'rgb(0,185,0)'); }
+    g.fillStyle = 'rgb(0,255,0)';
+    for (const [x0, z0, x1, z1] of DRIVES) g.fillRect(x0, z0, x1 - x0, z1 - z0);
+    for (const [w, ...pts] of PATHS) { line(pts, w + .4, 'rgb(90,0,0)'); line(pts, w, 'rgb(165,0,0)'); }
+    for (const [w, pts] of WALKS) line(pts, w + .5, 'rgb(150,0,0)');
+    g.fillStyle = 'rgb(200,0,0)';
+    g.beginPath(); g.arc(PLAZA.x, PLAZA.z, PLAZA.r + .4, 0, 7); g.fill();
+    g.beginPath(); g.arc(-218, 34, 5.4, 0, 7); g.fill();
+    for (const [x, z, r, a = .5] of contacts) {
+      const k = g.createRadialGradient(x, z, 0, x, z, r);
+      k.addColorStop(0, `rgba(0,0,255,${a})`); k.addColorStop(1, 'rgba(0,0,255,0)');
+      g.fillStyle = k; g.fillRect(x - r, z - r, r * 2, r * 2);
+    }
+  }), { srgb: false });
+}
+
+// Every lit thing spills its colour here; snow, walls and branches then read it back.
+export function glowMap(splats) {
+  return tex(worldCanvas(.5, g => {
+    g.globalCompositeOperation = 'lighter';
+    const c = new T.Color();
+    for (const [x, z, r, hex, a = .5] of splats) {
+      c.set(hex);
+      const s = c.getStyle().slice(4, -1);
+      const k = g.createRadialGradient(x, z, 0, x, z, r);
+      k.addColorStop(0, `rgba(${s},${a})`); k.addColorStop(.3, `rgba(${s},${a * .5})`);
+      k.addColorStop(.65, `rgba(${s},${a * .14})`); k.addColorStop(1, `rgba(${s},0)`);
+      g.fillStyle = k; g.fillRect(x - r, z - r, r * 2, r * 2);
+    }
+  }), { aniso: 1 });
+}
+
+// Tiling snow relief: slope in rg, height in b.
+function snowRelief(n = 256) {
+  const r = rng(7), H = new Float32Array(n * n);
+  for (const [cells, amp] of [[4, 1], [9, .55], [21, .28], [50, .15], [110, .09]]) {
+    const g = Float32Array.from({ length: cells * cells }, r);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = x / n * cells, v = y / n * cells, i = u | 0, j = v | 0, fu = ss(0, 1, u - i), fv = ss(0, 1, v - j);
+      const q = (a, b) => g[(b % cells) * cells + (a % cells)];
+      H[y * n + x] += amp * ((q(i, j) * (1 - fu) + q(i + 1, j) * fu) * (1 - fv) + (q(i, j + 1) * (1 - fu) + q(i + 1, j + 1) * fu) * fv);
+    }
+  }
+  const d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const at = (a, b) => H[((b + n) % n) * n + (a + n) % n], o = (y * n + x) * 4;
+    d[o] = T.MathUtils.clamp(128 + (at(x - 1, y) - at(x + 1, y)) * 520, 0, 255);
+    d[o + 1] = T.MathUtils.clamp(128 + (at(x, y - 1) - at(x, y + 1)) * 520, 0, 255);
+    d[o + 2] = H[y * n + x] / 2.07 * 255; d[o + 3] = 255;
+  }
+  const t = new T.DataTexture(d, n, n, T.RGBAFormat, T.UnsignedByteType);
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
+}
+
+export const shared = {
+  uGlow: { value: null }, uMask: { value: null }, uRelief: { value: snowRelief() }, uTime: { value: 0 },
+  uWorld: { value: [WORLD.cx - WORLD.w / 2, WORLD.cz - WORLD.d / 2, WORLD.w, WORLD.d] },
+};
+
+const VERT_POS = `
+  vec4 wp4 = vec4(transformed, 1.);
+  #ifdef USE_INSTANCING
+    wp4 = instanceMatrix * wp4;
+  #endif
+  vWPos = (modelMatrix * wp4).xyz;`;
+
+// Adds coloured light spill to any standard material. snowTop frosts upward faces.
+export function lit(mat, { spill = 1, snowTop = 0, ground = false } = {}) {
+  mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, shared);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
+      .replace('#include <project_vertex>', VERT_POS + '\n#include <project_vertex>');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWPos;
+      uniform sampler2D uGlow, uMask, uRelief; uniform vec4 uWorld; uniform float uTime;
+      vec3 gMask; float gSnow;
+      float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`);
+    if (ground) {
+      s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `
+        vec2 muv = (vWPos.xz - uWorld.xy) / uWorld.zw; muv.y = 1. - muv.y;
+        gMask = texture2D(uMask, muv).rgb;
+        vec4 rA = texture2D(uRelief, vWPos.xz * .045), rB = texture2D(uRelief, vWPos.zx * .31);
+        float road = smoothstep(.15, .75, gMask.g + (rA.b - .5) * .5);
+        float bare = road * smoothstep(.44, .62, rA.b * .55 + rB.b * .45 + (gMask.g - .8) * .22);
+        gSnow = 1. - bare;
+        vec3 snowC = mix(vec3(.80, .86, .95), vec3(.62, .68, .78), smoothstep(.1, .8, gMask.r) * .55 + road * .4);
+        snowC *= .93 + .14 * rB.b;
+        diffuseColor.rgb = mix(snowC, vec3(.045, .05, .06), bare * .85);
+        diffuseColor.rgb *= 1. - gMask.b * .6;`)
+        .replace('#include <normal_fragment_maps>', `
+        vec2 sl = (rA.rg - .5) * .75 * (1. - road * .6) + (rB.rg - .5) * (.42 + .5 * smoothstep(.1, .8, gMask.r));
+        normal = normalize(normal + (viewMatrix * vec4(sl.x, 0., sl.y, 0.)).xyz);`);
+    } else if (snowTop) {
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float upw = dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82, .88, .96), smoothstep(${(1 - snowTop).toFixed(2)}, ${(1.12 - snowTop).toFixed(2)}, upw));`);
+    }
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+      vec2 guv = (vWPos.xz - uWorld.xy) / uWorld.zw; guv.y = 1. - guv.y;
+      vec3 spill = texture2D(uGlow, guv).rgb * ${(spill * 1.0).toFixed(2)} * exp(-max(vWPos.y - 1.5, 0.) * .13);
+      outgoingLight += diffuseColor.rgb * spill;
+      ${ground ? `
+      float dist = length(cameraPosition - vWPos);
+      vec2 sg = vWPos.xz * 34.; vec2 cell = floor(sg); float hs = h21(cell);
+      vec2 so = fract(sg) - .5 - (vec2(fract(hs * 71.), fract(hs * 193.)) - .5) * .6; float dot1 = smoothstep(.17, .05, length(so));
+      vec3 vd = normalize(cameraPosition - vWPos);
+      float tw = pow(.5 + .5 * sin(hs * 900. + vd.x * 38. + vd.z * 31.), 24.);
+      outgoingLight += step(.93, hs) * dot1 * tw * gSnow * smoothstep(8.5, 2.5, dist) * (vec3(.35, .42, .55) + spill * 2.2);` : ''}
+      #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => `lit${spill}|${snowTop}|${ground}`;
+  return mat;
+}
+
+const speckle = (g, w, h, n, cols, r, s) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[(r() * cols.length) | 0]; g.fillRect(r() * w, r() * h, s * (.5 + r()), s * (.5 + r())); } };
+
+export function buildMaterials() {
+  const r = rng(11);
+  const std = (o, l) => lit(new T.MeshStandardMaterial({ roughness: .85, vertexColors: true, ...o }), l);
+  // one repeat = 1.2 m
+  const brick = tex(canvas(256, 256, (g, w, h) => {
+    g.fillStyle = '#c9c9c7'; g.fillRect(0, 0, w, h);
+    const rows = 16, bh = h / rows, bw = w / 6;
+    for (let y = 0; y < rows; y++) for (let x = -1; x < 6; x++) {
+      const v = 226 + r() * 24 | 0;
+      g.fillStyle = `rgb(${v},${v},${v - 2})`; g.fillRect(x * bw + (y % 2) * bw / 2 + 1, y * bh + 1, bw - 2, bh - 2);
+      if (x === -1 && y % 2 === 0) continue;
+    }
+    speckle(g, w, h, 500, ['rgba(120,120,118,.12)', 'rgba(255,255,255,.2)'], r, 4);
+  }), { repeat: true });
+  const siding = tex(canvas(64, 256, (g, w, h) => {
+    for (let i = 0; i < 8; i++) { const k = g.createLinearGradient(0, i * 32, 0, i * 32 + 32); k.addColorStop(0, '#fff'); k.addColorStop(.86, '#e2e2e2'); k.addColorStop(.9, '#777'); k.addColorStop(1, '#999'); g.fillStyle = k; g.fillRect(0, i * 32, w, 32); }
+  }), { repeat: true });
+  const shingle = tex(canvas(256, 256, (g, w, h) => {
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) { const v = 150 + r() * 90 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x * 32 - (y % 2) * 16, y * 32, 31, 29); }
+  }), { repeat: true });
+  const wood = tex(canvas(128, 128, (g, w, h) => {
+    g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${r() < .5 ? '60,60,60' : '255,255,255'},${.05 + r() * .13})`; g.fillRect(r() * w, 0, .5 + r() * 2.5, h); }
+  }), { repeat: true });
+  const wicker = tex(canvas(64, 64, (g, w, h) => {
+    g.fillStyle = '#222'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 150 + r() * 90 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x * 16 + (y % 2) * 8 - 4, y * 8 + 1, 13, 5); }
+  }), { repeat: true });
+  // swept concrete with a control joint each 1.8 m, dusted with what the broom missed
+  const dusting = (g, w, h, n) => { for (let i = 0; i < n; i++) { const e = r() < .6, x = e ? (r() < .5 ? r() ** 2 * w * .2 : w - r() ** 2 * w * .2) : r() * w, s = 1.5 + r() * 6; g.fillStyle = `rgba(226,235,248,${(e ? .5 : .16) * r()})`; g.beginPath(); g.ellipse(x, r() * h, s, s * 1.8, r() * 3, 0, 7); g.fill(); } };
+  const concrete = tex(canvas(256, 256, (g, w, h) => { g.fillStyle = '#a9a7a3'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5000, ['rgba(80,80,82,.1)', 'rgba(235,235,232,.14)'], r, 3); g.fillStyle = '#5f5e5e'; g.fillRect(0, 0, w, 4); g.fillStyle = 'rgba(230,238,250,.35)'; g.fillRect(0, 4, w, 3); dusting(g, w, h, 520); }), { repeat: true, aniso: 8 });
+  const pavers = tex(canvas(256, 256, (g, w, h) => { g.fillStyle = '#5d5750'; g.fillRect(0, 0, w, h); for (let y = 0; y < 12; y++) for (let x = -1; x < 7; x++) { const v = 150 + r() * 46 | 0; g.fillStyle = `rgb(${v},${v * .9 | 0},${v * .8 | 0})`; g.fillRect(x * w / 6 + (y % 2) * w / 12 + 1.5, y * h / 12 + 1.5, w / 6 - 3, h / 12 - 3); } dusting(g, w, h, 760); }), { repeat: true, aniso: 8 });
+  return {
+    solid: std({}), frosted: std({}, { snowTop: .35 }),
+    snow: std({ roughness: .95, vertexColors: true }),
+    brick: std({ map: brick }), siding: std({ map: siding }), shingle: std({ map: shingle }),
+    wood: std({ map: wood }, { snowTop: .3 }), wicker: std({ map: wicker }),
+    concrete: std({ map: concrete }, { spill: 1.1 }), pavers: std({ map: pavers }, { spill: 1.1 }),
+    glow: new T.MeshBasicMaterial({ vertexColors: true }),
+    window: new T.MeshBasicMaterial({ map: tex(windowArt(false)) }),
+    picture: new T.MeshBasicMaterial({ map: tex(windowArt(true)) }),
+    ice: std({ roughness: .15, transparent: true, opacity: .42, depthWrite: false }, { spill: 2.4 }),
+  };
+}
+
+// A lamplit room seen through glass: curtains, a lamp's falloff, and the family tree in the big one.
+function windowArt(big) {
+  const r = rng(big ? 5 : 3);
+  return canvas(big ? 512 : 128, big ? 256 : 192, (g, w, h) => {
+    const k = g.createRadialGradient(w * .62, h * .42, 4, w * .55, h * .5, w * (big ? .62 : .95));
+    k.addColorStop(0, '#ffe3a6'); k.addColorStop(.35, '#f0a957'); k.addColorStop(1, '#6d3412');
+    g.fillStyle = k; g.fillRect(0, 0, w, h);
+    if (big) {
+      g.fillStyle = 'rgba(90,38,14,.55)'; g.fillRect(0, h * .84, w, h * .16);
+      g.fillStyle = 'rgba(70,30,12,.8)'; g.fillRect(w * .67, h * .28, 62, 44); g.fillStyle = '#c98a4e'; g.fillRect(w * .67 + 5, h * .28 + 5, 52, 34);
+      const cx = w * .42;
+      for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#16331b' : '#1d4022'; const y = h * .1 + i * 19, s = 12 + i * 9; g.beginPath(); g.moveTo(cx, y - 14); g.lineTo(cx - s, y + 26); g.lineTo(cx + s, y + 26); g.fill(); }
+      for (let i = 0; i < 90; i++) { const t = r(), y = h * .1 + t * 175, s = (12 + t * 76) * (r() * 2 - 1) * .85; g.fillStyle = ['#ffd98a', '#ff6a4d', '#8fd0ff', '#ffd98a', '#9cf08a'][i % 5]; g.beginPath(); g.arc(cx + s, y, 2.3, 0, 7); g.fill(); }
+      g.fillStyle = '#fff3c0'; g.beginPath(); g.arc(cx, h * .06, 6, 0, 7); g.fill();
+    }
+    const cw = w * (big ? .09 : .2);
+    for (const x0 of [0, w - cw]) for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? 'rgba(255,214,150,.85)' : 'rgba(205,140,80,.85)'; g.fillRect(x0 + i * cw / 5, 0, cw / 5 + 1, h); }
+    g.fillStyle = '#f1efe9'; const f = big ? 7 : 8;
+    g.fillRect(0, 0, w, f); g.fillRect(0, h - f, w, f); g.fillRect(0, 0, f, h); g.fillRect(w - f, 0, f, h);
+    if (big) { g.fillRect(w * .23, 0, 9, h); g.fillRect(w * .77, 0, 9, h); g.fillRect(w * .115, 0, 4, h * .5); g.fillRect(w * .885, 0, 4, h * .5); g.fillRect(0, h * .5, w * .23, 5); g.fillRect(w * .77, h * .5, w * .23, 5); g.fillRect(0, h * .25, w * .23, 3); g.fillRect(w * .77, h * .25, w * .23, 3); }
+    else { g.fillRect(0, h * .5 - 4, w, 8); g.fillRect(w / 2 - 2, 0, 4, h * .5); g.fillRect(0, h * .25, w, 3); }
+  });
+}

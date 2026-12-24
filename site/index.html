@@ -2,10 +2,38 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Xmas 2026</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Christmas at 7000 West Shore Drive</title>
+  <meta name="description" content="A walk on Christmas evening from 7000 West Shore Drive through a snowy, lit-up Arneson Acres Park in Edina, Minnesota.">
+  <meta property="og:title" content="Christmas at 7000 West Shore Drive">
+  <meta property="og:description" content="Take an evening walk through a snowy, lit-up Arneson Acres Park. Five dogs are hiding.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://d2xr8cef1ym2yo.cloudfront.net/">
+  <meta property="og:image" content="https://d2xr8cef1ym2yo.cloudfront.net/images/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0c1326">
+  <link rel="modulepreload" href="vendor/three.min.js">
+  <link rel="preload" href="fonts/yesteryear.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 6 15h4l-6 9h10v6h4v-6h10l-6-9h4z' fill='%232f7a4a'/><circle cx='16' cy='4' r='3' fill='%23ffcf87'/></svg>">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <h1>Merry Christmas 2026</h1>
+<body data-mode="title">
+  <canvas id="view" role="img" aria-label="A 3D scene of the house, its snowy backyard and Arneson Acres Park, covered in Christmas lights at night"></canvas>
+  <div id="shade"></div>
+  <main id="title">
+    <h1>Christmas at 7000 West Shore Drive</h1>
+    <p>Take an evening walk with us, out the back gate and through Arneson Acres. Five dogs are hiding in the park.</p>
+    <div id="load"><i><b id="bar"></b></i><span id="status" role="status">Loading</span></div>
+    <button id="begin" disabled>Start walking</button>
+    <p id="nogl">This walk needs 3D graphics, which this browser couldn’t start. Try a current version of Safari or Chrome.</p>
+  </main>
+  <p id="caption" role="status"></p>
+  <div id="stick"><div id="nub"></div></div>
+  <div id="hud">
+    <button id="mode">Walk on your own</button>
+    <button id="sound" aria-pressed="false">Music off</button>
+    <span id="count"></span>
+  </div>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

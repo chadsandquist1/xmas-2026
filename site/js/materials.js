@@ -37,7 +37,7 @@ export function groundMask(contacts) {
     for (const [w, pts] of WALKS) line(pts, w + .5, 'rgb(150,0,0)');
     g.fillStyle = 'rgb(200,0,0)';
     g.beginPath(); g.arc(PLAZA.x, PLAZA.z, PLAZA.r + .4, 0, 7); g.fill();
-    g.beginPath(); g.arc(-218, 34, 5.4, 0, 7); g.fill();
+    g.beginPath(); g.arc(-218, 34, 9.2, 0, 7); g.fill();
     for (const [x, z, r, a = .5] of contacts) {
       const k = g.createRadialGradient(x, z, 0, x, z, r);
       k.addColorStop(0, `rgba(0,0,255,${a})`); k.addColorStop(1, 'rgba(0,0,255,0)');
@@ -87,7 +87,7 @@ function snowRelief(n = 256) {
 }
 
 export const shared = {
-  uGlow: { value: null }, uMask: { value: null }, uRelief: { value: snowRelief() }, uTime: { value: 0 },
+  uGlow: { value: null }, uMask: { value: null }, uFire: { value: [0, 0, 0, 0] }, uRelief: { value: snowRelief() }, uTime: { value: 0 },
   uWorld: { value: [WORLD.cx - WORLD.w / 2, WORLD.cz - WORLD.d / 2, WORLD.w, WORLD.d] },
 };
 
@@ -107,7 +107,7 @@ export function lit(mat, { spill = 1, snowTop = 0, ground = false, leaf = false,
       .replace('#include <project_vertex>', VERT_POS + '\n#include <project_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWPos;
-      uniform sampler2D uGlow, uMask, uRelief; uniform vec4 uWorld; uniform float uTime;
+      uniform sampler2D uGlow, uMask, uRelief; uniform vec4 uWorld, uFire; uniform float uTime;
       vec3 gMask; float gSnow;
       float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`);
     if (!ground) {
@@ -148,6 +148,7 @@ export function lit(mat, { spill = 1, snowTop = 0, ground = false, leaf = false,
       ${ground ? '' : 'spill /= 1. + .45 * max(spill.r, max(spill.g, spill.b));'} // walls beside many bulbs keep their detail
       ${inner ? `outgoingLight += diffuseColor.rgb * vec3(1., .93, .82) * ${inner.toFixed(2)};` : ''}
       outgoingLight += diffuseColor.rgb * spill;
+      ${leaf || bark ? '' : `{ vec3 fl = uFire.xyz - vWPos; float fq = dot(fl, fl); if (fq < 60.) outgoingLight += diffuseColor.rgb * vec3(1., .4, .1) * uFire.w * (.12 + .88 * max(dot(inverseTransformDirection(normal, viewMatrix), fl / sqrt(fq)), 0.)) * 1.5 / (fq + .35) * smoothstep(60., 20., fq); } // the patio fire`}
       ${ground ? `
       float dist = length(cameraPosition - vWPos);
       vec2 sg = vWPos.xz * 34.; vec2 cell = floor(sg); float hs = h21(cell);
@@ -210,6 +211,8 @@ export function buildMaterials(env) {
   const concrete = tex(canvas(256, 256, (g, w, h) => { g.fillStyle = '#a9a7a3'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5000, ['rgba(80,80,82,.1)', 'rgba(235,235,232,.14)'], r, 3); g.fillStyle = '#5f5e5e'; g.fillRect(0, 0, w, 4); g.fillStyle = 'rgba(230,238,250,.35)'; g.fillRect(0, 4, w, 3); dusting(g, w, h, 520); }), { repeat: true, aniso: 8 });
   const pavers = tex(canvas(256, 256, (g, w, h) => { g.fillStyle = '#5d5750'; g.fillRect(0, 0, w, h); for (let y = 0; y < 12; y++) for (let x = -1; x < 7; x++) { const v = 150 + r() * 46 | 0; g.fillStyle = `rgb(${v},${v * .9 | 0},${v * .8 | 0})`; g.fillRect(x * w / 6 + (y % 2) * w / 12 + 1.5, y * h / 12 + 1.5, w / 6 - 3, h / 12 - 3); } dusting(g, w, h, 760); }), { repeat: true, aniso: 8 });
   return {
+    // walls lit by their own porch and garden lights, for houses that turn their backs to the moon
+    porchSiding: std({ map: siding }, { inner: .3 }), porchShingle: std({ map: shingle }, { inner: .5 }), porchBrick: std({ map: brick }, { inner: .24 }), porchTrim: std({}, { inner: .42 }),
     solid: std({}), frosted: std({}, { snowTop: .35 }),
     snow: std({ roughness: .95, vertexColors: true }, { grain: .75 }),
     gloss: lit(new T.MeshStandardMaterial({ roughness: .16, metalness: .55, vertexColors: true, envMap: env, envMapIntensity: 1.5 }), { grain: 0, spill: .7 }),

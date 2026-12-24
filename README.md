@@ -10,7 +10,9 @@ site/        the website: plain HTML, CSS and JavaScript modules
   js/buildings.js   yard, neighbours, museum, gazebo, Tranquility Garden
   js/sleigh.js      Santa's sleigh, beside Indy
   js/nutcracker.js  the 6 ft inflatable on the front lawn
-  js/meadow.js      the natural garden of long grasses south-east of the great tree
+  js/meadow.js      the natural garden of long grasses on the hillside above the great tree
+  js/people.js      the patio fire and its three people, and the sledders
+  js/south.js       the south fence, the white pool house and the 1960s houses
   js/camera.js      glow, exposure, grading and film grain
   js/labyrinth.js   the stone labyrinth (a true single path)
   js/trees.js, lights.js, materials.js, audio.js, main.js

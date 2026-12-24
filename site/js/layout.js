@@ -3,7 +3,7 @@
 export const P = (px, py) => [(px - 860) * 0.342, (py - 300) * 0.335];
 
 // The square of world the ground, shadows and light map cover.
-export const WORLD = { cx: -117, cz: 47, w: 390, d: 330 };
+export const WORLD = { cx: -117, cz: 77, w: 390, d: 390 };
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -61,22 +61,37 @@ export const GARDEN = {
   swing: [435, 262], specimen: [800, 457], sculpture: [1045, 580], fan: [760, 690], moon: [1255, 418],
 };
 
-// Guided walk. look = where to gaze from that point; none means straight ahead.
+// The fire on the patio; the playset, 9 m (30 ft) in front of the back gate, its slide pointing 25 degrees off towards the pool; and the sledding runs: top, bottom, which side they walk back up.
+export const STOVE = [-9.9, -1.4];
+export const PLAYSET = { at: [-52.9, 6], turn: 25 * Math.PI / 180 };
+const SLIDE = (s, y) => { const x = PLAYSET.at[0] + Math.cos(PLAYSET.turn) * s, z = PLAYSET.at[1] - Math.sin(PLAYSET.turn) * s; return y === undefined ? [x, z] : [x, y, z]; };
+export const RUNS = [[[-84, 5.5], [-110, 31], 1], [[-90, -1.5], [-117, 24], 1], [[-94, -7], [-121, 18], 1], [[-77, 21], [-98, 46], -1]];
+
+// Guided walk. look = where to gaze from that point; none means straight ahead. pace = share of normal walking speed.
 export const ROUTE = [
   { p: [29, 1], look: [6, 3.0, 0.5] },
   { p: [23.4, -3.8], look: [6, 3.2, 0], name: '7000 West Shore Drive' },
   { p: [16.5, -6], look: [6, 3.4, -1] },
   { p: [10.5, -10], look: [2, 2.2, -10.7] },
-  { p: [3, -10.55] },
-  { p: [-6.4, -10.4], look: [-24, 1.8, -10.4] },
-  { p: [-13.5, -9.4], look: [-25, 1.6, -10.4], name: 'The garden and junipers' },
-  { p: [-19, -7.4], look: [-27, 1.6, -10] },
-  { p: [-23.5, -5.4], look: [-26, 1.2, 1.5], name: 'Up the knoll' },
-  { p: [-30.5, -3.2], look: [-41, 1.8, 6], name: 'The snowed-in pool' },
-  { p: [-44, -2.5], look: [-56, 2, -4] },
-  { p: [-55, 4.2], look: [-66, 2.6, 6] },
-  { p: [-64, 6], name: 'Into the park' },
-  { p: [-74, 9], look: [-108, 3, 30] },
+  { p: [3, -10.55], look: [-8, 1.5, -8.6] },
+  { p: [-3.4, -10.3], look: [-12, 1.5, -7.6] },
+  { p: [-7.4, -8], look: [-9.9, 1.1, -1.4], pace: .6, name: 'The patio' },
+  { p: [-8.9, -5.1], look: [-9.9, .95, -1.2], pace: .28, name: 'Warming up by the fire' },
+  { p: [-11.4, -4.7], look: [-9.9, .95, -1.2], pace: .32 },
+  { p: [-14.5, -5.85], look: [-19, 1, 2], pace: .8 },
+  { p: [-19.5, -4.9], look: [-25, .9, 3], name: 'The snowed-in pool' },
+  { p: [-26.5, -3.4], look: [-38, 1.4, -7], pace: .75 },
+  { p: [-32.5, -2.4], look: [-40, 1.4, -5.6], pace: .85 },
+  { p: [-39, -.4], look: [-52.9, 2.2, 6] },
+  // up the yellow slide, through the tower and out to the gate; lift is how far the walker rises above the snow
+  { p: SLIDE(6.2), look: [-52.9, 2.3, 6], pace: 1.3, name: 'Up the slide' },
+  { p: SLIDE(3.5), look: SLIDE(-3, 2.5), pace: 1.5 },
+  { p: SLIDE(.7), look: SLIDE(-9, 1.7), lift: .85, pace: 1.6 },
+  { p: SLIDE(-.7), look: [-63, 1.6, 6.4], lift: .85, pace: 1.6 },
+  { p: SLIDE(-2.9), look: [-66, 1.6, 6], pace: 1.4 },
+  { p: [-58.6, 6.9], look: [-72, 1.6, 6] },
+  { p: [-64, 6], look: [-88, 2, 8], name: 'Into the park' },
+  { p: [-74, 9], look: [-98, 1.5, 18], pace: .7, name: 'The sledding hill' },
   { p: [-84, 13], look: [-122, 3.5, 46], name: 'Arneson Acres Park' },
   { p: [-96, 27], look: [-124, 3.5, 47] },
   { p: [-106, 42], look: [-125, 4, 46], name: 'The great tree' },
@@ -177,6 +192,12 @@ export const ROADS = [
 export const DRIVES = [ // [x0, z0, x1, z1]
   [7.5, -9.2, 25, -2.6], [7, 26, 24, 31], [7, -40, 25, -35], [31, 10, 44, 15], [5, 66, 20, 71], [28, 74, 40, 79],
 ];
+
+// South of the park: the fence line and its length, the white house, and 1960s two-storeys: x, z, kind, wall, base, lights, turn
+export const SOUTH = { fence: 209, span: [-288, -28], house: [-217.5, 229.5], homes: [
+  [-282, 229, 'shed', 0x7c8a86, 0xa8866a, 'warm'], [-257, 232, 'jetty', 0xd8cfb8, 0x9a6a52, 'multi', .06], [-190, 232, 'box', 0x8a9a8c, 0xb08a6c, 'warm', -.05], [-166, 229, 'jetty', 0x6f8796, 0xb9a48c, 'cool'], [-141, 231, 'shed', 0xc9a765, 0x8e6450, 'multi', .05],
+  [-116, 229, 'box', 0xd9d2c2, 0x8c6a58, 'red'], [-91, 232, 'jetty', 0x8c5f48, 0xc2b49e, 'warm', -.06], [-66, 229, 'shed', 0x5f7482, 0xa98468, 'cool'], [-41, 231, 'box', 0xb7a88a, 0x7f5c4c, 'multi'],
+] };
 
 export const HOUSES = [ // neighbours: x, z, facing (radians, 0 = faces east), length, depth, wall colour, trim lights
   [1, -34, 0, 17, 9, 0x9a8a72, 'multi'], [0, 24, 0, 16, 11, 0x7d8894, 'warm'], [-1, 49, 0, 17, 9, 0xb9b2a2, 'cool'],

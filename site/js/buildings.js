@@ -1,11 +1,12 @@
 // Everything built by people: the house and yard, the neighbours, the museum, gazebo, fountain and displays.
 import * as T from '../vendor/three.min.js';
-import { LOT, drawnHeight, height, rng, HOUSES, GARDEN, MEADOW, TG, WALKS, PLAZA, PATHS, LAWN_N, onConcrete } from './layout.js';
+import { LOT, PLAYSET, drawnHeight, height, rng, HOUSES, GARDEN, MEADOW, TG, WALKS, PLAZA, PATHS, LAWN_N, onConcrete } from './layout.js';
 import { canvas, tex, lit } from './materials.js';
 import { PALETTES, SPILL } from './lights.js';
 import { buildHouse } from './house.js';
 import { buildFountain } from './fountain.js';
 import { buildSleigh } from './sleigh.js';
+import { ball, tube } from './people.js';
 
 const V = new T.Vector3();
 export class Kit {
@@ -75,7 +76,7 @@ export class Kit {
   build(scene) {
     for (const [k, list] of Object.entries(this.bins)) {
       const mat = this.mats[k.split('|')[1]], m = new T.Mesh(T.mergeGeometries(list), mat);
-      m.castShadow = !['glow', 'window', 'picture', 'giant', 'ice'].includes(k.split('|')[1]); m.receiveShadow = true; scene.add(m);
+      m.castShadow = !['glow', 'window', 'picture', 'giant', 'ice', 'kitchen', 'water'].includes(k.split('|')[1]); m.receiveShadow = true; scene.add(m);
     }
     this.bins = {};
   }
@@ -112,6 +113,15 @@ const shrub = (k, x, z, s, pal, r) => {
   foliageBall(k, x, y + s * .38, z, s, r);
   for (let i = 0; i < 46 * s; i++) { const a = r() * 6.28, e = r() * 1.35, c = Math.cos(e); k.bulb(x + Math.cos(a) * c * s * 1.2, y + s * .38 + Math.sin(e) * s * .77, z + Math.sin(a) * c * s * 1.2, PALETTES[pal][i % PALETTES[pal].length], .15); }
   k.spill(x, z, s * 3.4, SPILL[pal], .45);
+};
+
+// clipped arborvitae trained along a line of points [x, y, z]: a dark heart, dense flat sprays all over it, and lights
+const hedge = (k, pts, R, pal, r) => {
+  k.add('solid', tube(pts.map(p => [...p, R * .72]), { sides: 16, step: .12 }), 0, 0, 0, 0x1f3826);
+  const line = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), false, 'centripetal'), L = line.getLength(), c = new T.Vector3(), t = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), list = [], N = Math.round(L * R * 6.283 * 230);
+  const spot = q => { const u = r(), w = r() * 6.283; line.getPoint(u, c); line.getTangent(u, t); a.crossVectors(t, Math.abs(t.y) > .9 ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0)).normalize(); b.crossVectors(t, a); a.multiplyScalar(Math.cos(w)).addScaledVector(b, Math.sin(w)); const lump = 1 + .06 * Math.sin(u * L * 9 + w * 2) + .04 * Math.sin(w * 5 + u * L * 4); return [c.x + a.x * R * q * lump, c.y + a.y * R * q * lump, c.z + a.z * R * q * lump, a.x, a.y, a.z]; };
+  for (let i = 0; i < N; i++) { const s = spot(.8); list.push([s[0], s[1], s[2], s[3] * .8, s[4] * .6 + .7, s[5] * .8, .13 + r() * .08]); } k.sprigs(list, r);
+  for (let i = 0; i < L * 34; i++) { const s = spot(1.12); k.bulb(s[0], s[1], s[2], PALETTES[pal][i % PALETTES[pal].length], .2, i % 5 ? 0 : 1); }
 };
 
 export function buildHome(k, scene) {
@@ -199,18 +209,24 @@ export function buildHome(k, scene) {
   for (let i = 0; i < 3; i++) k.add('solid', new T.TorusGeometry(.2, .018, 5, 14), -22.9, tree[1] - .06 + i * .06, 8.8, 0x0c0c0c, Math.PI / 2, 0, 0);
   k.spill(-12, 0, 11, '#ff9d45', .6);
   // shed
-  k.at(-37.3, y(-37.3, -8.75), -8.75, 0, () => { k.gable(-1.7, 1.7, -1.4, 1.4, 2.1, .75, { color: 0xeeeeea, roof: 0x8a8d8f, over: .15, trim: 'warm', gap: .2 }); k.box('solid', .05, 1.75, 1.3, 1.72, .95, -.3, 0xdcdcd8).box('solid', .03, 1.75, .03, 1.76, .95, -.3, 0x777777).add('window', new T.PlaneGeometry(.7, .5), .5, 1.45, 1.42); k.solid(0, 0, 1.9, 1.6).spill(2, 0, 5, SPILL.warm, .5); wreath(k, 1.8, 1.5, -.3, .2); });
+  k.at(-37.3, y(-37.3, -8.75), -8.75, 0, () => { k.gable(-2.3, 1.7, -1.6, 2.3, 2.1, .9, { color: 0xeeeeea, roof: 0x8a8d8f, over: .15, trim: 'warm', gap: .2 }); k.box('solid', .05, 1.75, 1.3, 1.72, .95, -.3, 0xdcdcd8).box('solid', .03, 1.75, .03, 1.76, .95, -.3, 0x777777); k.window(-.3, 1.35, 2.3, 1.1, .85, -Math.PI / 2); k.at(-.3, 1.36, 2.42, -Math.PI / 2, () => wreath(k, 0, 0, 0, .27)); k.string([-.92, 1.86, 2.36], [.32, 1.86, 2.36], 'warm', { gap: .12 }); k.solid(-.3, .35, 2.1, 2.05).spill(-.3, 3.2, 3, SPILL.warm, .5).spill(2, 0, 5, SPILL.warm, .5); wreath(k, 1.8, 1.5, -.3, .2); });
   k.box('solid', 1.1, .8, .9, -40.6, y(-40.6, -7.9) + .38, -7.9, 0x6f7378).snow(1.2, .24, 1, -40.6, y(-40.6, -7.9) + .85, -7.9).solid(-40.6, -7.9, .6, .5);
   // swing under its frame
   k.at(-58, y(-58, -5.6), -5.6, 0, () => { for (const z of [-1.1, 1.1]) for (const x of [-.4, .4]) k.box('wood', .11, 2.1, .11, x, 1.05, z, 0x9c7a52); for (const x of [-.4, .4]) k.box('wood', .1, .16, 2.7, x, 2.1, 0, 0x9c7a52).snow(.16, .1, 2.7, x, 2.23, 0); k.box('wood', .45, .06, 1.6, 0, .55, 0, 0xb06a3c).box('wood', .05, .5, 1.6, -.24, .82, 0, 0xb06a3c).snow(.42, .13, 1.55, .02, .64, 0); for (const z of [-.75, .75]) k.bar('solid', [0, .6, z], [0, 2.1, z], .025, 0x222222); k.string([.45, 2, -1.3], [.45, 2, 1.3], 'warm', { gap: .13 }); k.solid(0, 0, .6, 1.4).spill(1, 0, 4, SPILL.warm, .5); });
   // playset with the yellow slide
-  k.at(-50.5, y(-50.5, 8.2), 8.2, 25 * Math.PI / 180, () => {
-    for (const x of [-.8, .8]) for (const z of [-.8, .8]) k.box('wood', .12, 2.9, .12, x, 1.45, z, 0x7a4f33);
-    k.box('wood', 1.7, .08, 1.7, 0, 1.45, 0, 0x7a4f33).snow(1.6, .15, 1.6, 0, 1.55, 0).add('solid', new T.ConeGeometry(1.5, 1, 4), 0, 3.3, 0, 0x1f4a3c, 0, Math.PI / 4, 0).add('snow', new T.ConeGeometry(1.3, .85, 4), 0, 3.48, 0, 0xdfe8f5, 0, Math.PI / 4, 0);
-    k.box('solid', 2.6, .06, .6, 1.95, .8, .3, 0xf0b51e, 0, 0, -.58).box('solid', 2.6, .22, .05, 1.95, .88, 0, 0xf0b51e, 0, 0, -.58).box('solid', 2.6, .22, .05, 1.95, .88, .6, 0xf0b51e, 0, 0, -.58);
-    k.bar('wood', [0, 2.4, -.8], [0, 2.4, -3.6], .13, 0x7a4f33).bar('wood', [0, 2.4, -3.6], [.9, 0, -3.9], .1, 0x7a4f33).bar('wood', [0, 2.4, -3.6], [-.9, 0, -3.9], .1, 0x7a4f33);
-    for (const z of [-1.5, -2.6]) { k.box('solid', .2, .04, .5, 0, .6, z, 0x1a1a1a).snow(.2, .08, .48, 0, .66, z); for (const q of [-.22, .22]) k.bar('solid', [0, .6, z + q], [0, 2.4, z + q], .018, 0x333333); }
-    k.string([1, 2.6, -.9], [1, 2.6, .9], 'multi', { gap: .14 }).string([0, 2.5, -.8], [0, 2.5, -3.6], 'multi', { gap: .16 }).spill(.5, -1, 5, SPILL.multi, .5).solid(.8, -.8, 1.9, 2.4);
+  k.at(PLAYSET.at[0], y(...PLAYSET.at), PLAYSET.at[1], PLAYSET.turn, () => {
+    const W = 0x9a6a42;
+    for (const x of [-.95, .95]) for (const z of [-.95, .95]) k.box('wood', .12, 3.15, .12, x, 1.57, z, W);
+    k.box('wood', 1.95, .1, 1.95, 0, 1.4, 0, W).snow(1.7, .07, .5, 0, 1.47, .66).snow(1.7, .07, .5, 0, 1.47, -.66);
+    k.add('solid', new T.ConeGeometry(1.78, 1.05, 4), 0, 3.62, 0, 0x1f5a48, 0, Math.PI / 4, 0).add('snow', new T.ConeGeometry(1.58, .92, 4), 0, 3.8, 0, 0xdfe8f5, 0, Math.PI / 4, 0);
+    for (const z of [-.95, .95]) { k.box('wood', 1.8, .08, .06, 0, 2.1, z, W).snow(1.8, .06, .1, 0, 2.16, z); for (let i = 0; i < 7; i++) k.box('wood', .07, .62, .03, -.75 + i * .25, 1.76, z, W); }
+    // the slide on the pool side, and a ladder on the gate side
+    k.box('porchTrim', 2.7, .05, .7, 2.12, .78, 0, 0xf0b51e, 0, 0, -.524); for (const z of [-.37, .37]) k.box('porchTrim', 2.7, .2, .05, 2.15, .85, z, 0xf0b51e, 0, 0, -.524).string([.98, 1.58, z], [3.28, .25, z], 'warm', { gap: .13 });
+    for (const z of [-.3, .3]) k.bar('wood', [-.98, 1.4, z], [-1.7, 0, z], .07, W); for (let i = 1; i < 5; i++) k.bar('wood', [-1.7 + i * .144, i * .28, -.3], [-1.7 + i * .144, i * .28, .3], .05, W);
+    k.bar('wood', [0, 2.5, -.95], [0, 2.5, -3.9], .13, W).bar('wood', [0, 2.5, -3.9], [.9, 0, -4.2], .1, W).bar('wood', [0, 2.5, -3.9], [-.9, 0, -4.2], .1, W);
+    for (const z of [-1.8, -2.95]) { k.box('solid', .2, .04, .5, 0, .6, z, 0x1a1a1a).snow(.2, .08, .48, 0, .66, z); for (const q of [-.22, .22]) k.bar('solid', [0, .6, z + q], [0, 2.5, z + q], .018, 0x333333); }
+    for (const s of [-1, 1]) k.string([s * 1.27, 3.08, -1.27], [s * 1.27, 3.08, 1.27], 'multi', { gap: .13 }).string([-1.27, 3.08, s * 1.27], [1.27, 3.08, s * 1.27], 'multi', { gap: .13 }).string([s * 1.02, 1.5, -.9], [s * 1.02, 3, -.9], 'multi', { gap: .14 }).string([s * 1.02, 1.5, .9], [s * 1.02, 3, .9], 'multi', { gap: .14 });
+    k.string([0, 2.6, -1], [0, 2.6, -3.9], 'multi', { gap: .16 }).spill(.5, -1, 5, SPILL.multi, .6).spill(2.5, 0, 3, SPILL.warm, .5).solid(1.1, 0, 2.2, 1.05).solid(0, -2.6, .4, 1.6);
   });
   // trampoline
   k.at(-43, y(-43, 8.9), 8.9, 0, () => { k.cyl('solid', 2, 2, .06, 0, .85, 0, 0x15161a, 20).cyl('snow', 1.9, 1.95, .12, 0, .93, 0, 0xdfe8f5, 20); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; k.cyl('solid', .03, .03, 2.5, Math.cos(a) * 2, 1.25, Math.sin(a) * 2, 0x2a2c30, 5); } for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283; k.bulb(Math.cos(a) * 2, 2.5, Math.sin(a) * 2, PALETTES.blue[i % 2], .17); } k.solid(0, 0, 2, 2).spill(0, 0, 5, SPILL.blue, .55); });
@@ -274,7 +290,7 @@ export function buildWalks(k) {
     if (idx.length) { if (g.attributes.normal.getY(idx[0]) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals(); } k.add(mat, g, 0, 0, 0, mat === 'snow' ? 0xdfe8f5 : 0xffffff); }
   };
   const lay = (mat, w, pts, lift, bank, skip) => { strip(mat, pts, [-w / 2, w / 2], [lift, lift], mat === 'concrete' ? 1.8 : 1.2); if (bank) for (const s of [-1, 1]) strip('snow', pts, [w / 2 - .06, w / 2 + .1, w / 2 + .3, w / 2 + .55].map(o => o * s), [.03, bank, bank * .9, -.03], 1, skip); };
-  WALKS.forEach(([w, pts], i) => lay('concrete', w, pts, .05 + i * .003, .17, (x, z) => Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r || Math.hypot(x + 218, z - 34) < 4.3 || WALKS.some(([w2, q], j) => j !== i && q.some(o => (o[0] - x) ** 2 + (o[1] - z) ** 2 < (w2 / 2 + .1) ** 2))));
+  WALKS.forEach(([w, pts], i) => lay('concrete', w, pts, .05 + i * .003, .17, (x, z) => Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r || Math.hypot(x + 218, z - 34) < 8.4 || WALKS.some(([w2, q], j) => j !== i && q.some(o => (o[0] - x) ** 2 + (o[1] - z) ** 2 < (w2 / 2 + .1) ** 2))));
   const fine = p => p.flatMap((a, i) => { if (!i) return [a]; const b = p[i - 1], n = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / .5); return Array.from({ length: n }, (_, j) => [b[0] + (a[0] - b[0]) * (j + 1) / n, b[1] + (a[1] - b[1]) * (j + 1) / n]); });
   PATHS.forEach(([w, ...p], i) => { // round the hand-traced corners
     let q = p; for (let n = 0; n < 2; n++) q = [q[0], ...q.slice(1).flatMap((a, j) => [[q[j][0] * .75 + a[0] * .25, q[j][1] * .75 + a[1] * .25], [q[j][0] * .25 + a[0] * .75, q[j][1] * .25 + a[1] * .75]]), q.at(-1)];
@@ -308,21 +324,30 @@ export function buildPark(k) {
     for (let i = 0; i <= 8; i++) for (const s of [-1, 1]) { k.bar('solid', [s * 4.5, 0, 3 + i * 1.5], [s * 4.5, 2.4, 3 + i * 1.5], .06, 0xf0f0ee).bar('solid', [s * 4.5, 2.4, 3 + i * 1.5], [0, 4.4, 3 + i * 1.5], .06, 0xf0f0ee); }
     k.string([0, 4.45, 3], [0, 4.45, 15], 'warm', { gap: .2 }).spill(0, 9, 14, '#ffc064', .8).solid(0, -3.5, 7.2, 5.7).solid(0, 9, 4.7, 6.2);
   });
-  // gazebo
+  // gazebo: stained almost black, and wide enough for the whole neighbourhood
   k.at(-218, height(-218, 34), 34, 0, () => {
-    const R = 3.7, pt = (i, q = R) => [Math.cos((i + .5) / 8 * 6.2832) * q, Math.sin((i + .5) / 8 * 6.2832) * q];
-    k.cyl('solid', 4.1, 4.2, .4, 0, .15, 0, 0xb5afa4, 8, 0, Math.PI / 8).cyl('solid', 4.7, 4.7, .16, 0, 3.1, 0, 0xf0efec, 8, 0, Math.PI / 8);
-    k.add('shingle', new T.ConeGeometry(4.95, 2.3, 8), 0, 4.3, 0, 0x6d4a38, 0, Math.PI / 8, 0).add('snow', new T.ConeGeometry(4.75, 2.25, 8), 0, 4.48, 0, 0xdfe8f5, 0, Math.PI / 8, 0);
-    k.cyl('solid', .75, .75, .5, 0, 5.35, 0, 0xf0efec, 8).add('snow', new T.ConeGeometry(1.05, .75, 8), 0, 5.95, 0, 0xdfe8f5).bulb(0, 6.45, 0, '#fff0c0', 1.1, 1);
+    const R = 7.4, E = 8.9, DARK = 0x3a2c22, DEEP = 0x2a201a, pt = (i, q = R) => [Math.cos((i + .5) / 8 * 6.2832) * q, Math.sin((i + .5) / 8 * 6.2832) * q], turn = Math.PI / 8;
+    k.cyl('solid', 8, 8.1, .3, 0, .12, 0, 0x6f675e, 8, 0, turn).cyl('wood', 7.9, 7.9, .06, 0, .3, 0, 0x7a5a40, 8, 0, turn).cyl('solid', 8.6, 8.7, .14, 0, .06, 0, 0x5c554d, 8, 0, turn);
+    k.add('wood', new T.ConeGeometry(E - .1, 3.1, 8, 1, true).scale(1, 1, -1), 0, 5.02, 0, 0x6b4a30, 0, turn, 0); // boarded ceiling
+    k.add('shingle', new T.ConeGeometry(E, 3.3, 8), 0, 5.2, 0, 0x3a322e, 0, turn, 0).add('snow', new T.ConeGeometry(E - .25, 3.2, 8), 0, 5.44, 0, 0xdfe8f5, 0, turn, 0);
+    // glazed lantern on top
+    k.cyl('solid', 1.45, 1.55, .3, 0, 6.35, 0, DARK, 8, 0, turn).cyl('glow', 1.12, 1.12, .75, 0, 6.8, 0, 0xffb454, 8, 0, turn).cyl('solid', 1.7, 1.7, .1, 0, 7.2, 0, DARK, 8, 0, turn).add('snow', new T.ConeGeometry(1.75, 1.05, 8), 0, 7.78, 0, 0xdfe8f5, 0, turn, 0).cyl('solid', .03, .05, .8, 0, 8.55, 0, DEEP, 10).bulb(0, 9, 0, '#fff0c0', 1.2, 1);
+    for (let i = 0; i < 8; i++) { const [x, z] = pt(i, 1.3); k.box('solid', .13, .8, .13, x, 6.8, z, DARK, 0, -(i + .5) / 8 * 6.2832, 0); }
     for (let i = 0; i < 8; i++) {
-      const [x, z] = pt(i), [x2, z2] = pt(i + 1), [ox, oz] = pt(i, 4.85), [ox2, oz2] = pt(i + 1, 4.85);
-      k.box('solid', .17, 2.9, .17, x, 1.7, z, 0xf4f3f0);
-      for (let j = 0; j < 40; j++) k.bulb(x + Math.cos(j) * .13, .4 + j * .066, z + Math.sin(j) * .13, PALETTES.gold[j % 3], .15);
-      k.string([ox, 3.2, oz], [ox2, 3.2, oz2], 'gold', { gap: .17 }).string([ox, 3.25, oz], [0, 5.55, 0], 'gold', { gap: .19 });
-      if (i % 4 !== 1 && i % 4 !== 3 || i === 3) { k.bar('solid', [x, 1.25, z], [x2, 1.25, z2], .08, 0xf4f3f0).bar('solid', [x, .6, z], [x2, .6, z2], .06, 0xf4f3f0); for (let j = 1; j < 9; j++) k.box('solid', .035, .65, .035, x + (x2 - x) * j / 9, .92, z + (z2 - z) * j / 9, 0xf4f3f0); }
+      const [x, z] = pt(i), [x2, z2] = pt(i + 1), [ox, oz] = pt(i, E - .05), [ox2, oz2] = pt(i + 1, E - .05), ry = -(i + .5) / 8 * 6.2832, P = (t, y) => [x + (x2 - x) * t, y, z + (z2 - z) * t];
+      // turned post with a square foot and capital
+      k.box('solid', .34, .8, .34, x, .7, z, DARK, 0, ry, 0).add('solid', new T.LatheGeometry([[.15, 0], [.17, .05], [.12, .12], [.11, .3], [.13, .9], [.11, 1.5], [.12, 1.6], [.16, 1.66], [.13, 1.72]].map(p => new T.Vector2(...p)), 20), x, 1.1, z, DARK).box('solid', .3, .75, .3, x, 3.18, z, DARK, 0, ry, 0);
+      for (let j = 0; j < 60; j++) k.bulb(x + Math.cos(j) * .2, .45 + j * .052, z + Math.sin(j) * .2, PALETTES.gold[j % 3], .15);
+      // header, curved braces and a frieze of spindles
+      k.bar('solid', P(0, 3.45), P(1, 3.45), .2, DARK).bar('solid', P(0, 2.98), P(1, 2.98), .08, DARK); for (let j = 1; j < 26; j++) k.box('solid', .035, .42, .035, ...P(j / 26, 3.2), DARK, 0, ry, 0);
+      for (const s of [0, 1]) for (let j = 0; j < 7; j++) { const a = j / 7 * 1.571, b = (j + 1) / 7 * 1.571, q = u => P(s ? 1 - .17 * (1 - Math.cos(u)) : .17 * (1 - Math.cos(u)), 2.05 + .93 * Math.sin(u)); k.bar('solid', q(a), q(b), .07, DARK); }
+      k.string([ox, 3.62, oz], [ox2, 3.62, oz2], 'gold', { gap: .15 }).string([ox, 3.7, oz], pt(i, 1.5).toSpliced(1, 0, 6.5), 'gold', { gap: .2 });
+      for (let j = 0; j < 40; j++) for (let d = 0; d < 2 + j * 7 % 4; d++) k.bulb(ox + (ox2 - ox) * j / 40, 3.45 - d * .14, oz + (oz2 - oz) * j / 40, PALETTES.warm[j % 3], .12, 1);
+      if (i % 4 !== 1 && i % 4 !== 3 || i === 3) { k.bar('solid', P(0, 1.3), P(1, 1.3), .1, DARK).bar('solid', P(0, .52), P(1, .52), .07, DARK); for (let j = 1; j < 30; j++) k.box('solid', .04, .76, .04, ...P(j / 30, .91), DARK, 0, ry, 0);
+        const g = Array.from({ length: 240 }, () => { const q = P(r(), 1.36); return [q[0], q[1], q[2], r() - .5, .5, r() - .5, .16 + r() * .07]; }); k.sprigs(g, r).string(P(0, 1.46), P(1, 1.46), 'warm', { gap: .16 }); }
+      k.round(x, z, .3);
     }
-    k.add('frosted', topiary(.75, 2, r), 0, 1.4, 0, 0x33583f); for (let i = 0; i < 130; i++) { const t = i / 130, a = i * .7; k.bulb(Math.cos(a) * .78 * (1 - t), .42 + t * 2, Math.sin(a) * .78 * (1 - t), PALETTES.multi[i % 5], .14, 1); }
-    k.spill(0, 0, 13, SPILL.gold, 1).spill(0, 0, 5, SPILL.gold, .6).solid(0, 0, 3.2, 3.2);
+    k.spill(0, 0, 17, SPILL.gold, .8).spill(0, 0, 8, SPILL.gold, .35).round(0, 0, 1.3);
   });
   buildFountain(k);
   // tunnel of lights, each arch set square to the curving walk
@@ -370,8 +395,12 @@ export function buildGarden(k) {
     k.box('brick', L + .1, 1.7, .3, x, y + .75, z, 0x9a948a, 0, a, 0).snow(L + .2, .18, .42, x, y + 1.68, z, 0, a, 0).solid(x, z, L / 2, .25, a);
     k.string([x0, y0 + 1.55, z0 + .22], [x1, y1 + 1.55, z1 + .22], 'cool', { gap: .2, sag: .1, size: .22 }).spill(x, z + .6, 3, SPILL.cool, .4);
   }
-  // clipped arborvitae arches over each way in (the trees themselves are planted with the rest)
-  for (const [p, q] of G.entries) { const A = at(p), B = at(q); for (let j = 0; j <= 46; j++) { const t = j / 46, a = t * Math.PI, u = (1 - Math.cos(a)) / 2; for (const o of [-.12, .12]) k.bulb(A[0] + (B[0] - A[0]) * u + o, A[1] + 1.4 + Math.sin(a) ** .7 * 1.9, A[2] + (B[2] - A[2]) * u, PALETTES.cool[j % 3], .28); } k.spill((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, 4, SPILL.cool, .6); }
+  // living arches of clipped arborvitae over each way in
+  for (const [p, q] of G.entries) {
+    const A = at(p), B = at(q), dx = B[0] - A[0], dz = B[2] - A[2], W = Math.hypot(dx, dz), ux = dx / W, uz = dz / W, H = W / 2 + .3, mx = (A[0] + B[0]) / 2, mz = (A[2] + B[2]) / 2, y = Math.min(A[1], B[1]), on = (o, h) => [mx + ux * o, y + h, mz + uz * o];
+    hedge(k, [on(-H, -.05), on(-H, .7), on(-H, 1.5), ...Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1 - (i + .5) / 9); return on(Math.cos(a) * H, 1.95 + Math.sin(a) * H * .92); }), on(H, 1.5), on(H, .7), on(H, -.05)], .44, 'cool', r);
+    for (const s of [-1, 1]) k.round(mx + ux * H * s, mz + uz * H * s, .45); k.spill(mx, mz, 4, SPILL.cool, .6);
+  }
   for (const s of G.stones) { const [x, y, z] = at(s), q = .28 + r() * .24, g = rock(q, r); k.add('frosted', g, x, y + q * .22, z, [0x7a7470, 0x6b6a6c, 0x85796c][r() * 3 | 0], 0, r() * 3, 0).solid(x, z, q, q * .8); }
   // underplanting on the mound: rounded evergreens and red-twig dogwood
   for (const [px, py, s, pal] of [[840, 430, .5, 'warm'], [775, 395, .42, 'multi'], [890, 400, .4, 'cool'], [955, 455, .5, 'warm'], [860, 480, .42, 'red'], [995, 560, .45, 'cool'], [515, 470, .45, 'warm'], [580, 545, .5, 'multi'], [640, 465, .4, 'cool'], [690, 625, .5, 'warm'], [610, 690, .42, 'green'], [545, 590, .4, 'warm'], [745, 645, .4, 'multi']]) { const [x, , z] = at([px, py]); shrub(k, x, z, s, pal, r); }
@@ -388,9 +417,9 @@ export function buildGarden(k) {
       if (i % 5 === 0) for (const q of [262, 328]) { const P = on(a, q); k.box('wood', .16, 2.6, .16, P[0], y + 1.3, P[1], 0x9b7a56, 0, -a, 0); for (let j = 0; j < 26; j++) k.bulb(P[0] + Math.cos(j) * .13, y + .6 + j * .078, P[1] + Math.sin(j) * .13, PALETTES.warm[j % 3], .2); }
     }
     const M = on(.65, 296); k.spill(M[0], M[1], 7, SPILL.warm, .9); }
-  // moon door: a ring in the wall you step through on the way to Santa's sleigh
-  { const [x, y, z] = at(G.moon); k.add('brick', new T.TorusGeometry(1.42, .2, 8, 40), x, y + 1.3, z, 0xa8a298, 0, Math.PI / 2, 0); k.add('snow', new T.TorusGeometry(1.6, .08, 6, 24, 2), x, y + 1.32, z, 0xe6eefa, 0, Math.PI / 2, 0).snow(.5, .5, .9, x, y + .1, z - 1.75).snow(.5, .5, .9, x, y + .1, z + 1.75);
-    for (const [q, pal, off] of [[1.24, 'cool', 0], [1.42, 'cool', .24], [1.42, 'cool', -.24]]) for (let i = 0; i < 96; i++) { const a = i / 96 * 6.2832; if (Math.sin(a) * q < -1.2) continue; k.bulb(x + off, y + 1.3 + Math.sin(a) * q, z + Math.cos(a) * q, PALETTES[pal][i % 3], .26, 2, Math.abs(a - Math.PI / 2) * 1.2); }
+  // moon door: a ring of arborvitae you step through on the way to Santa's sleigh
+  { const [x, y, z] = at(G.moon); hedge(k, [[x, y - .3, z + 1.5], [x, y + .2, z + 1.5], ...Array.from({ length: 18 }, (_, i) => { const a = -.4 + i / 17 * (Math.PI + .8); return [x, y + 1.3 + Math.sin(a) * 1.68, z + Math.cos(a) * 1.68]; }), [x, y + .2, z - 1.5], [x, y - .3, z - 1.5]], .36, 'cool', r); k.snow(.5, .5, .9, x, y + .1, z - 1.75).snow(.5, .5, .9, x, y + .1, z + 1.75);
+    for (const [q, pal, off] of [[1.28, 'cool', 0], [1.44, 'cool', .33], [1.44, 'cool', -.33]]) for (let i = 0; i < 96; i++) { const a = i / 96 * 6.2832; if (Math.sin(a) * q < -1.2) continue; k.bulb(x + off, y + 1.3 + Math.sin(a) * q, z + Math.cos(a) * q, PALETTES[pal][i % 3], .26, 2, Math.abs(a - Math.PI / 2) * 1.2); }
     k.spill(x, z, 6, '#a9c4f2', .8).solid(x, z - 1.75, .3, .3).solid(x, z + 1.75, .3, .3); }
   // the sculpture, a starburst of light
   { const [x, y, z] = at(G.sculpture); k.cyl('solid', .3, .36, .5, x, y + .25, z, 0x6e6c6a, 10).cyl('solid', .04, .05, 1.2, x, y + 1, z, 0x2a2c30);

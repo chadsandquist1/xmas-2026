@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.min.js';
-import { GRID, LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, MEADOW, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
+import { RUNS, GRID, LOT, WORLD, ROUTE, PATHS, STANDS, SOLO, DOGS, GARDEN, MEADOW, TG, WALKS, onConcrete, P, height, rng, ss } from './layout.js';
 import { canvas, tex, groundMask, glowMap, lit, shared, buildMaterials } from './materials.js';
 import { Forest, leafMaterial } from './trees.js';
 import { Lights, PALETTES, SPILL, dressTree } from './lights.js';
@@ -8,7 +8,9 @@ import { LAB_TREES, LAB, buildLabyrinth } from './labyrinth.js';
 import { ROOF_TREE } from './house.js';
 import { FOUNTAIN_FIRS } from './fountain.js';
 import { Film, reflections } from './camera.js';
+import { buildSouth } from './south.js';
 import { buildMeadow } from './meadow.js';
+import { buildFire, buildSledders } from './people.js';
 import { buildNutcracker, puffMaterial } from './nutcracker.js';
 import { Sound } from './audio.js';
 
@@ -32,7 +34,7 @@ const solids = [], glow = [];
 let film;
 const L = new Lights(), sound = new Sound();
 const MOON = new T.Vector3(-.66, .5, .42).normalize();
-let forest, route, dogs = [], snowfall, sleigh, smoke;
+let forest, route, dogs = [], snowfall, sleigh, smoke, fire, sledders;
 
 // ---------- the guided walk, as a smooth curve ----------
 function makeRoute() {
@@ -54,9 +56,11 @@ function makeRoute() {
     const A = ang(a), B = ang(b);
     return [A[0] + wrap(B[0] - A[0]) * k, lerp(A[1], B[1], k)];
   };
+  // something that changes gradually between stops: how fast to walk, and how high above the snow
+  const blend = (key, base) => d => { let i = 0; while (i < n - 2 && stops[i + 1].d < d) i++; const a = stops[i], b = stops[i + 1]; return lerp(a[key] ?? base, b[key] ?? base, ss(0, 1, (d - a.d) / (b.d - a.d))); }, pace = blend('pace', 1), lift = blend('lift', 0);
   const samples = []; for (let d = 0; d <= total; d += 1) { const p = at(d); samples.push([p.x, p.z, d]); }
   const nearest = (x, z) => samples.reduce((m, s) => { const q = (s[0] - x) ** 2 + (s[1] - z) ** 2; return q < m[0] ? [q, s[2]] : m; }, [1e9, 0]);
-  return { total, at, aim, stops, samples, nearest };
+  return { total, at, aim, pace, lift, stops, samples, nearest };
 }
 
 // ---------- trees ----------
@@ -69,11 +73,13 @@ function plantTrees() {
     for (const [w, ...p] of PATHS) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], l = (bx - ax) ** 2 + (bz - az) ** 2, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, 0, 1); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < w / 2 + m * .6) return false; }
     if (onConcrete(x, z, m * .7)) return false;
     for (const d of DOGS) if (Math.hypot(d.at[0] - x, d.at[1] - z) < m + 1.4) return false;
+    for (const [[ax, az], [bx, bz], s] of RUNS) { const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, t = clamp((x - ax) * ux + (z - az) * uz, -3, L + 4); if (Math.hypot(ax + ux * t - uz * s * 1.2 - x, az + uz * t + ux * s * 1.2 - z) < 3.4 + m) return false; } // sledding runs
     // the natural garden's clearing, and the view into it from the walk
     { const [mx, mz] = MEADOW.at; if (Math.hypot((x - mx) / (MEADOW.rx + 2 + m), (z - mz) / (MEADOW.rz + 2 + m)) < 1 || (z > mz && z < 124 && Math.abs(x - mx) < 6 + m)) return false; }
     // keep the view of the great tree open all the way down the hill
     for (const [ax, az] of [[-66, 6.5], [-84, 13], [-96, 27]]) { const bx = -125, bz = 46, l = (bx - ax) ** 2 + (bz - az) ** 2, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, 0, 1); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < 5.5 + m) return false; }
-    return Math.abs(z + 66) > 9 && x < 40;
+    if (Math.hypot(x + 218, z - 34) < 9.6 + m) return false; // the gazebo
+    return Math.abs(z + 66) > 9 && x < 40 && z < 207.5 - m * .4;
   };
   const crowdedBy = (list, x, z, m) => list.some(t => Math.hypot(t.x - x, t.z - z) < m);
   const put = (x, z, h, kind, o = {}) => {
@@ -96,7 +102,7 @@ function plantTrees() {
   for (const [dx, dz, h, kind, lights] of MEADOW.evergreens) put(MEADOW.at[0] + dx, MEADOW.at[1] + dz, h, kind, { lights, wide: kind === 'fir' ? 1.1 + r() * .25 : 1.2 });
   // medium arborvitae curving round the back of Santa's sleigh
   for (let i = 0; i < 13; i++) { const a = -1.75 + i / 12 * 3.4, q = 7.4 + (i % 2) * .7; put(-161 + Math.cos(a) * q, 158.5 + Math.sin(a) * q, 3.9 + r() * 1.3, 'column', { lights: ['warm', 'cool', 'multi'][i % 3], wide: 1.25 }); }
-  garden(GARDEN.small, 3.6, 4.8, 'bare', ['warm', 'cool', 'warm']); garden(GARDEN.entries.flat(), 3.6, 3.9, 'column', 'cool'); garden([GARDEN.specimen], 8, 8, 'bare', 'warm');
+  garden(GARDEN.small, 3.6, 4.8, 'bare', ['warm', 'cool', 'warm']); garden([GARDEN.specimen], 8, 8, 'bare', 'warm');
   const bark = { silver: [.84, 1.08, 1.32], green: [.9, 1, .92], gold: [1.35, 1.2, .62], birch: [2.7, 2.65, 2.5], maple: [1.5, .8, .7] };
   for (const [px, py, h, kind, c, lights] of GARDEN.mound) { const [x, z] = TG(px, py); put(x, z, h, kind, { lights, tint: new T.Color(...bark[c]), ...(kind === 'fir' ? { wide: .8 + r() * .3 } : {}) }); }
   garden([[430, 200], [482, 157], [555, 135], [630, 137], [703, 148]], 1.6, 2, 'fir', 'blue');
@@ -128,7 +134,7 @@ function plantTrees() {
   }
   window.xmasGiants = giants;
   // Arneson's mature woods: four more tall trees for every one above, thickening the mapped stands outward while the lawns, meadow, gardens and walks stay open
-  const open = (x, z) => (Math.abs(x + 217.5) < 18.5 && z > 30 && z < 206) || (x > -214 && x < -166 && z > 150 && z < 199) || Math.hypot(x + 125, z - 46) < 19 || Math.hypot(x - LAB.x, z - LAB.z) < 13 || Math.hypot(x + 215, z - 29) < 11 || x > LOT.rear - 1;
+  const open = (x, z) => (Math.abs(x + 217.5) < 18.5 && z > 30 && z < 206) || (x > -214 && x < -166 && z > 150 && z < 199) || Math.hypot(x + 125, z - 46) < 19 || Math.hypot(x - LAB.x, z - LAB.z) < 13 || Math.hypot(x + 217, z - 32) < 15 || x > LOT.rear - 1;
   let want = stand * 4; const cell = new Map(), key = (x, z) => (Math.floor(x / 4) + 500) * 2000 + Math.floor(z / 4) + 500;
   for (const t of trees) { const q = key(t.x, t.z); cell.has(q) ? cell.get(q).push(t) : cell.set(q, [t]); }
   const crowded = (x, z, m) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of cell.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t.x - x, t.z - z) < m) return true; return false; };
@@ -146,6 +152,9 @@ function plantTrees() {
     if (Math.hypot(x - LAB.x, z - LAB.z) < 12 || crowdedBy(trees, x, z, 3.1) || !clear(x, z, e ? 2.6 : 1.4)) continue;
     put(x, z, h, e ? 'fir' : 'bare', { ...(e ? { wide: .64 + r() * .2 } : {}), wood: true }); south++;
   }
+  // the gazebo's own tree, and a few big ones between the houses over the fence
+  put(-218, 34, 3.4, 'fir', { lights: 'multi', lift: .32, wide: 1.15 });
+  for (const [x, z, h, k] of [[-296, 218, 14, 'fir'], [-270, 219, 11, 'bare'], [-243, 217, 13, 'fir'], [-240, 236, 19, 'fir'], [-233, 240, 16, 'fir'], [-203, 239, 21, 'fir'], [-203.5, 218, 10, 'bare'], [-178, 216, 13, 'fir'], [-153, 218, 12, 'bare'], [-129, 217, 14, 'fir'], [-104, 219, 11, 'bare'], [-78, 217, 13, 'fir'], [-54, 219, 12, 'bare'], [-30, 217, 13, 'fir'], [-222, 246, 18, 'fir'], [-211, 247, 20, 'fir']]) put(x, z, h, k, k === 'fir' ? { wide: .75 + r() * .2 } : {});
   window.xmasSouth = south;
   window.xmasWoods = [stand, stand * 5 - want];
   return trees;
@@ -232,7 +241,7 @@ function makePrints() {
     m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
   };
   const r = rng(4), feet = [], paws = [];
-  for (const [lane, dir] of [[-.5, 1], [.55, 1], [1.2, -1]]) for (let d = 26, i = 0; d < route.total - 1; d += .68, i++) { const a = route.at(d), b = route.at(d + .3), yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), side = lane + (i % 2 ? .13 : -.13) + Math.sin(d * .21 + lane) * .3; feet.push([a.x + Math.cos(yaw) * side, a.z - Math.sin(yaw) * side, yaw + (dir < 0 ? Math.PI : 0) + (r() - .5) * .25]); }
+  for (const [lane, dir] of [[-.5, 1], [.55, 1], [1.2, -1]]) for (let d = 26, i = 0; d < route.total - 1; d += .68, i++) { if (route.lift(d) > .01) continue; const a = route.at(d), b = route.at(d + .3), yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), side = lane + (i % 2 ? .13 : -.13) + Math.sin(d * .21 + lane) * .3; feet.push([a.x + Math.cos(yaw) * side, a.z - Math.sin(yaw) * side, yaw + (dir < 0 ? Math.PI : 0) + (r() - .5) * .25]); }
   // sledders and wanderers have been across the bowl all day
   for (const [x0, z0, x1, z1, w] of [[-104, -8, -118, 34, 3], [-101, -9, -140, 38, -5], [-150, 88, -112, 62, 4], [-72, 40, -110, 74, 3], [-176, 62, -138, 56, -4], [-130, 92, -132, 60, 2]]) { const l = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(x1 - x0), -(z1 - z0)); for (let t = 0, i = 0; t < l; t += .66, i++) { const q = Math.sin(t / l * 5) * w + (i % 2 ? .13 : -.13); feet.push([x0 + (x1 - x0) * t / l + Math.cos(yaw) * q, z0 + (z1 - z0) * t / l - Math.sin(yaw) * q, yaw + (r() - .5) * .3]); } }
   for (const d of DOGS) { const s = route.at(route.nearest(...d.at)[1]), dx = d.at[0] - s.x, dz = d.at[1] - s.z, len = Math.hypot(dx, dz), yaw = Math.atan2(-dx, -dz); for (let t = .5, i = 0; t < len - .7; t += .32, i++) { const w = Math.sin(t * .5) * .5 + (i % 2 ? .1 : -.1); paws.push([s.x + dx * t / len + Math.cos(yaw) * w, s.z + dz * t / len - Math.sin(yaw) * w, yaw]); } }
@@ -298,9 +307,9 @@ async function build() {
   const mats = buildMaterials(reflections(renderer)); mats.leaf = leafMaterial(); mats.puff = puffMaterial(calm); const kit = new Kit(mats, L, glow, solids);
   makeSky(); makeTreeline();
   await step(.2, 'Hanging lights on the house');
-  buildHome(kit, scene); await nextFrame(); buildHood(kit);
+  buildHome(kit, scene); fire = buildFire(kit, scene); await nextFrame(); buildHood(kit);
   await step(.35, 'Opening the park');
-  buildNutcracker(kit); buildPark(kit); buildGarden(kit); buildWalks(kit); buildLabyrinth(kit, scene); lanterns(kit); dogNests(kit); await nextFrame(); kit.build(scene);
+  buildNutcracker(kit); buildPark(kit); buildGarden(kit); buildWalks(kit); buildLabyrinth(kit, scene); buildSouth(kit); lanterns(kit); dogNests(kit); await nextFrame(); kit.build(scene);
   await step(.5, 'Planting the pines');
   const trees = plantTrees(); forest = new Forest(scene, trees, phone ? 20 : 30, phone ? 60 : 90);
   await step(.7, 'Untangling the lights');
@@ -309,10 +318,10 @@ async function build() {
   L.build(scene);
   shared.uMask.value = groundMask(contacts); shared.uGlow.value = glowMap(glow);
   await step(.85, 'Letting it snow');
-  makeGround(); buildMeadow(scene, calm); makePrints(); snowfall = makeSnowfall(); sleigh = makeSleigh(); smoke = makeSmoke();
+  makeGround(); buildMeadow(scene, calm); sledders = buildSledders(scene, calm); makePrints(); snowfall = makeSnowfall(); sleigh = makeSleigh(); smoke = makeSmoke();
   await makeDogs();
   scene.add(new T.HemisphereLight(0x7189b8, 0x39435a, .5));
-  const moon = new T.DirectionalLight(0xb7c8ee, 1.25), c = new T.Vector3(WORLD.cx, 0, WORLD.cz);
+  const moon = new T.DirectionalLight(0xb7c8ee, 1.25), c = new T.Vector3(WORLD.cx, 0, 47);
   moon.position.copy(MOON).multiplyScalar(320).add(c); moon.target.position.copy(c); scene.add(moon, moon.target);
   moon.castShadow = true; const sc = moon.shadow.camera; sc.left = -205; sc.right = 205; sc.top = 150; sc.bottom = -150; sc.near = 60; sc.far = 640;
   moon.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 2048 : 4096); moon.shadow.bias = -.0006; moon.shadow.normalBias = .12;
@@ -324,7 +333,7 @@ async function build() {
 
 // ---------- moving about ----------
 const S = { mode: 'title', d: 0, speed: 0, x: 0, z: 0, yaw: 0, pitch: 0, oy: 0, op: 0, lookIdle: 9, bob: 0, y: 0, named: '', keys: new Set(), stick: [0, 0], found: 0, blend: null, still: 0 };
-function place(d) { const p = route.at(d); S.x = p.x; S.z = p.z; S.y = height(p.x, p.z) + EYE; [S.yaw, S.pitch] = route.aim(d, { x: p.x, y: S.y, z: p.z }); }
+function place(d) { const p = route.at(d); S.x = p.x; S.z = p.z; S.y = height(p.x, p.z) + EYE + route.lift(d); [S.yaw, S.pitch] = route.aim(d, { x: p.x, y: S.y, z: p.z }); }
 function collide(x, z) {
   for (let n = 0; n < 2; n++) for (const s of solids) {
     const dx = x - s.x, dz = z - s.z;
@@ -388,7 +397,7 @@ function advance(dt) {
   let moving = 0;
   if (S.mode === 'title') { S.d = 0; place(0); S.yaw += Math.sin(shared.uTime.value * .12) * .035; S.pitch = innerWidth < innerHeight ? -.2 : -.19; }
   else if (S.mode === 'tour') {
-    const end = route.total - S.d; S.speed = lerp(S.speed, Math.min(3.15, end * .5), 1 - Math.exp(-dt * .9)); S.d = Math.min(route.total, S.d + S.speed * dt); moving = S.speed; place(S.d);
+    const end = route.total - S.d; S.speed = lerp(S.speed, Math.min(3.15 * route.pace(S.d + S.speed), end * .5), 1 - Math.exp(-dt * 1.2)); S.d = Math.min(route.total, S.d + S.speed * dt); moving = S.speed; place(S.d);
     // looping: a minute with the great tree, then back to the front lawn
     if (S.loop && end < 1 && !jumping) { S.hold = (S.hold || 0) + dt; if (S.hold >= 60) jump(0); } else S.hold = 0;
     S.lookIdle += dt; if (S.lookIdle > 2.2 && !ptr.size) { const k = Math.exp(-dt * .9); S.oy *= k; S.op *= k; }
@@ -442,6 +451,7 @@ function tick(now) {
   camera.updateMatrixWorld(); forest.update(camera); L.update(camera, phone); meetDogs(dt, t); pointToDog(t);
   const st = (t % 80) / 24; sleigh.visible = st > .25 && st < 1.25; if (sleigh.visible) { const a = 2.5 - (st - .25) * 1.5; sleigh.position.set(camera.position.x - Math.sin(a) * 380, 165 + Math.sin(st * 5) * 6, camera.position.z + Math.cos(a) * 380); sleigh.lookAt(camera.position); }
   for (const m of smoke) { const u = (t * .07 + m.userData.o) % 1; m.position.set(3.9 + u * 1.6 + Math.sin(u * 7 + m.userData.o * 9) * .25, height(8, -3) + 7.9 + u * 4.5, 8.74 + u * .8); m.scale.setScalar(.5 + u * 2.4); m.material.opacity = Math.sin(u * 3.14) * .3; m.quaternion.copy(camera.quaternion); }
+  fire(t, camera); sledders(t, camera);
   film.render(scene, camera, t);
   // if a phone struggles, trade a little sharpness for smoothness
   if (raw > 0 && raw < .25) { acc += raw; if (++frames === 50) { const f = acc / 50; slow = f > .026 ? slow + 1 : 0; if (slow >= 4 && film.glow) film.glow = false; else if (slow >= 2 && dpr > .85) { dpr = Math.max(.85, dpr * .84); slow = 0; resize(); } frames = acc = 0; } }

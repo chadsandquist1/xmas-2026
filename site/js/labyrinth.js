@@ -55,9 +55,8 @@ export function buildLabyrinth(k, scene) {
   for (let c = 0; c <= 7; c++) { const q = INNER + c * W, n = Math.round(q * R * 6.2832 / .16); for (let i = 0; i < n; i++) { const a = i / n * 6.2832, px = Math.cos(a) * q, pz = Math.sin(a) * q; if (far(px, pz) > W * .46) k.bulb(x + px * R, y + .03, z + pz * R, PALETTES[c % 2 ? 'gold' : 'warm'][i % 3], .15, 2, c * .8 + 1); } }
   for (const [px, py] of petals) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, sx = px + Math.cos(a) * INNER * .32, sz = py + Math.sin(a) * INNER * .32; if (Math.hypot(sx, sz) > INNER * .55) k.bulb(x + sx * R, y + .03, z + sz * R, PALETTES.cool[i % 3], .14, 1); }
   k.spill(x, z, 10, '#ffab4f', .75).spill(x, z - R - 1, 4, '#ffb868', .6);
-  // black iron fence along the park's south edge
-  for (let i = -26; i < 26; i++) { const fx = x + i * .5, fy = height(fx, 209); k.box('solid', .03, 1.25, .03, fx, fy + .6, 209, 0x14161a); }
-  k.box('solid', 26, .04, .04, x, height(x, 209) + 1.15, 209, 0x14161a).box('solid', 26, .04, .04, x, height(x, 209) + .25, 209, 0x14161a).string([x - 13, height(x, 209) + 1.25, 209], [x + 13, height(x, 209) + 1.25, 209], 'warm', { gap: .3 });
+  // lights on the park's south fence where it passes behind
+  k.string([x - 13, height(x, 209) + 1.25, 209], [x + 13, height(x, 209) + 1.25, 209], 'warm', { gap: .3 });
 }
 // ring of small ornamental trees behind it, taller ones beyond, as in the photo
 export const LAB_TREES = [[-8.4, 3.2, 5], [-5.6, 6.4, 4.8], [-1.6, 7.6, 5.2], [2.6, 7.4, 4.8], [6.4, 5.4, 5.2], [8.8, 1.4, 4.7], [-9.5, 9, 13], [-3.6, 9.8, 14], [1, 10.2, 12], [5, 9.6, 13.5], [10.6, 8.4, 11]];

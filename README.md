@@ -9,6 +9,7 @@ site/        the website: plain HTML, CSS and JavaScript modules
   js/fountain.js    the park fountain in its winter dress
   js/buildings.js   yard, neighbours, museum, gazebo, Tranquility Garden
   js/sleigh.js      Santa's sleigh, beside Indy
+  js/nutcracker.js  the 6 ft inflatable on the front lawn
   js/meadow.js      the natural garden of long grasses south-east of the great tree
   js/camera.js      glow, exposure, grading and film grain
   js/labyrinth.js   the stone labyrinth (a true single path)

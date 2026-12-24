@@ -9,6 +9,7 @@ import { ROOF_TREE } from './house.js';
 import { FOUNTAIN_FIRS } from './fountain.js';
 import { Film, reflections } from './camera.js';
 import { buildMeadow } from './meadow.js';
+import { buildNutcracker, puffMaterial } from './nutcracker.js';
 import { Sound } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -292,12 +293,12 @@ async function build() {
   await step(.08, 'Shovelling the walk');
   route = makeRoute();
   film = new Film(renderer, phone);
-  const mats = buildMaterials(reflections(renderer)); mats.leaf = leafMaterial(); const kit = new Kit(mats, L, glow, solids);
+  const mats = buildMaterials(reflections(renderer)); mats.leaf = leafMaterial(); mats.puff = puffMaterial(calm); const kit = new Kit(mats, L, glow, solids);
   makeSky(); makeTreeline();
   await step(.2, 'Hanging lights on the house');
   buildHome(kit, scene); await nextFrame(); buildHood(kit);
   await step(.35, 'Opening the park');
-  buildPark(kit); buildGarden(kit); buildWalks(kit); buildLabyrinth(kit, scene); lanterns(kit); dogNests(kit); await nextFrame(); kit.build(scene);
+  buildNutcracker(kit); buildPark(kit); buildGarden(kit); buildWalks(kit); buildLabyrinth(kit, scene); lanterns(kit); dogNests(kit); await nextFrame(); kit.build(scene);
   await step(.5, 'Planting the pines');
   const trees = plantTrees(); forest = new Forest(scene, trees, phone ? 20 : 30, phone ? 60 : 90);
   await step(.7, 'Untangling the lights');
@@ -338,7 +339,7 @@ function begin() { sound.start(); syncSound(); setMode('tour'); S.speed = 0; $('
 let jumping = false;
 function jump(d) {
   if (jumping) return; jumping = true; $('view').classList.add('cut');
-  setTimeout(() => { jumping = false; S.d = d; S.speed = 0; S.oy = S.op = 0; S.blend = null; S.named = ''; setMode('tour'); $('view').classList.remove('cut'); }, 650);
+  setTimeout(() => { jumping = false; S.d = d; S.speed = 0; S.oy = S.op = 0; S.hold = 0; S.blend = null; S.named = ''; setMode('tour'); $('view').classList.remove('cut'); }, 650);
 }
 function toggleMode() {
   if (jumping) return;
@@ -364,7 +365,11 @@ const KEY = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'tl
 addEventListener('keydown', e => { const k = KEY[e.code]; if (!k || S.mode === 'title' || e.metaKey || e.ctrlKey) return; if (k !== 'run') e.preventDefault(); if (S.mode === 'tour' && 'fblr'.includes(k)) toggleMode(); S.keys.add(k); });
 addEventListener('keyup', e => S.keys.delete(KEY[e.code])); addEventListener('blur', () => S.keys.clear());
 $('begin').addEventListener('click', begin); $('mode').addEventListener('click', toggleMode);
-for (const b of document.querySelectorAll('#jumps button')) b.addEventListener('click', () => jump(route.stops.find(s => s.name === b.dataset.stop).d));
+for (const b of document.querySelectorAll('#jumps [data-stop]')) b.addEventListener('click', () => jump(route.stops.find(s => s.name === b.dataset.stop).d));
+// a looping walk keeps the screen awake where the browser allows it
+let awake; const stayAwake = async () => { try { if (S.loop && !document.hidden) awake = await navigator.wakeLock?.request('screen'); else { await awake?.release(); awake = null; } } catch { /* not allowed just now */ } };
+$('loop').addEventListener('click', () => { S.loop = !S.loop; $('loop').setAttribute('aria-pressed', S.loop); $('loop').textContent = S.loop ? 'Loop on' : 'Loop off'; stayAwake(); });
+document.addEventListener('visibilitychange', stayAwake);
 $('toggle').addEventListener('click', () => $('toggle').setAttribute('aria-expanded', !document.body.classList.toggle('bare')));
 $('sound').addEventListener('click', () => { sound.on ? sound.set(false) : sound.start(); syncSound(); });
 document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
@@ -382,6 +387,8 @@ function advance(dt) {
   if (S.mode === 'title') { S.d = 0; place(0); S.yaw += Math.sin(shared.uTime.value * .12) * .035; S.pitch = innerWidth < innerHeight ? -.2 : -.19; }
   else if (S.mode === 'tour') {
     const end = route.total - S.d; S.speed = lerp(S.speed, Math.min(3.15, end * .5), 1 - Math.exp(-dt * .9)); S.d = Math.min(route.total, S.d + S.speed * dt); moving = S.speed; place(S.d);
+    // looping: a minute with the great tree, then back to the front lawn
+    if (S.loop && end < 1 && !jumping) { S.hold = (S.hold || 0) + dt; if (S.hold >= 60) jump(0); } else S.hold = 0;
     S.lookIdle += dt; if (S.lookIdle > 2.2 && !ptr.size) { const k = Math.exp(-dt * .9); S.oy *= k; S.op *= k; }
     if (S.blend) { const b = S.blend; b.t += dt / 2.2; const k = ss(0, 1, b.t); S.x = lerp(b.x, S.x, k); S.z = lerp(b.z, S.z, k); S.y = lerp(b.y, S.y, k); S.yaw = b.yaw + wrap(S.yaw - b.yaw) * k; S.pitch = lerp(b.pitch, S.pitch, k); if (b.t >= 1) S.blend = null; }
     const stop = [...route.stops].reverse().find(s => s.name && s.d <= S.d + .5); if (stop && stop.name !== S.named) { S.named = stop.name; say(stop.name, stop.name === 'Merry Christmas' ? 60 : 4.5); if (stop.name === 'Merry Christmas') S.ended = true; }

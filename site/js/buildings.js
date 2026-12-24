@@ -131,7 +131,7 @@ export function buildHome(k, scene) {
 
   for (const [x, z, s, p] of [[8.2, 8.6, 1.1, 'multi'], [8.1, 6.9, .75, 'multi'], [8, 5.3, .62, 'multi'], [8, 3.8, .62, 'multi'], [9.3, -2.45, .42, 'warm'], [9.3, 1.75, .45, 'warm']]) shrub(k, x, z, s, p, r);
   k.solid(8.3, 6.6, 1.2, 3.8);
-  deer(k, 13.6, 3.6, 1.9, 1.1); deer(k, 15.4, 6.4, 1.35, .85);
+  deer(k, 13.4, 4.9, 1.9, 1.1); deer(k, 15.4, 6.4, 1.35, .85);
 
   // --- the backyard, west of the house ---
   const y = (x, z) => height(x, z);

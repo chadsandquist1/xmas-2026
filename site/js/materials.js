@@ -100,7 +100,7 @@ const VERT_POS = `
 
 // Adds coloured light spill to any standard material. snowTop frosts upward faces.
 // leaf breaks the light into pools the way a string of bulbs does; bark cuts fissures; the rest get wear and fine grain.
-export function lit(mat, { spill = 1, snowTop = 0, ground = false, leaf = false, bark = false, grain = .3 } = {}) {
+export function lit(mat, { spill = 1, snowTop = 0, ground = false, leaf = false, bark = false, grain = .3, inner = 0 } = {}) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
@@ -146,6 +146,7 @@ export function lit(mat, { spill = 1, snowTop = 0, ground = false, leaf = false,
       vec3 spill = texture2D(uGlow, guv).rgb * ${(spill * 1.0).toFixed(2)} * exp(-max(vWPos.y - 1.5, 0.) * .13);
       ${leaf ? 'spill *= mix(.3, 1.9, smoothstep(.34, .72, dT.b * .5 + dU.b * .5));' : ''}
       ${ground ? '' : 'spill /= 1. + .45 * max(spill.r, max(spill.g, spill.b));'} // walls beside many bulbs keep their detail
+      ${inner ? `outgoingLight += diffuseColor.rgb * vec3(1., .93, .82) * ${inner.toFixed(2)};` : ''}
       outgoingLight += diffuseColor.rgb * spill;
       ${ground ? `
       float dist = length(cameraPosition - vWPos);
@@ -156,7 +157,7 @@ export function lit(mat, { spill = 1, snowTop = 0, ground = false, leaf = false,
       outgoingLight += step(.93, hs) * dot1 * tw * gSnow * smoothstep(8.5, 2.5, dist) * (vec3(.35, .42, .55) + spill * 2.2);` : ''}
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `lit${spill}|${snowTop}|${ground}|${leaf}|${bark}|${grain}`;
+  mat.customProgramCacheKey = () => `lit${spill}|${snowTop}|${ground}|${leaf}|${bark}|${grain}|${inner}`;
   return mat;
 }
 

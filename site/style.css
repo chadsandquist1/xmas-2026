@@ -25,7 +25,7 @@ button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 #hud { position: fixed; inset: auto 0 0; display: flex; gap: .6rem; align-items: flex-end; justify-content: space-between; padding: 1rem clamp(1rem, 3vw, 2rem) calc(1rem + env(safe-area-inset-bottom)); pointer-events: none; transition: opacity .8s; }
 [data-mode=title] #hud { opacity: 0; visibility: hidden; }
 #menu, #menu > div { display: flex; gap: .6rem; }
-#menu { flex-direction: column; transition: opacity .25s, visibility .25s; }
+#menu { flex: 1 1 0; min-width: 0; flex-direction: column; transition: opacity .25s, visibility .25s; }
 #menu button { white-space: nowrap; }
 .bare #menu { opacity: 0; visibility: hidden; }
 #toggle { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
@@ -47,7 +47,7 @@ button:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 #nub { position: absolute; inset: 30px; border-radius: 50%; background: rgba(243, 246, 252, .5); }
 #nogl { display: none; }
 .nogl #nogl { display: block; } .nogl #load, .nogl #begin { display: none; }
-@media (max-width: 430px) { #menu button { padding-inline: .8rem; } }
+@media (max-width: 430px) { #menu, #menu > div { gap: .5rem; } #menu button { padding-inline: .5rem; } }
 @media (max-width: 385px) { #menu button { padding-inline: .55rem; font-size: .9375rem; } }
 @media (max-width: 345px) { #hud, #menu, #menu > div { gap: .35rem; } #menu button { padding-inline: .4rem; font-size: .875rem; } }
 @media (max-height: 480px) { h1 { font-size: 3rem; } #title p { margin: .5rem 0 .9rem; max-width: none; } #hud { gap: .4rem; padding-block: .6rem; } #hud button { min-height: 44px; } #menu, #menu > div { gap: .4rem; } #caption { bottom: 7.4rem; } }

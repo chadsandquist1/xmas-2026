@@ -27,6 +27,7 @@ export function height(x, z) {
   const low = (1 - ss(-8.3, -2.6, z)) * (1 - ss(31, 38, -x));
   h += ((1 - low) * ss(-4.4, 2.5, -x) - low * .83 * ss(3, 14, -x)) * (1 - ss(34, 60, -x)) * (1 - ss(13, 17, z)) * (1 - ss(17, 22, -z));
   h += 1.7 * (1 - ss(.15, 1, Math.hypot((x + 189.07) / 8.7, (z - 171.6) / 4.1))); // the planted mound in the middle of the Tranquility Garden
+  h -= 3 * (1 - ss(.6, 2.6, Math.hypot((x + 132) / 7.6, (z - 95) / 6))); // the natural garden's shelf, a little above the great tree
   const wild = ss(66, 90, -x) * ss(6, 20, Math.abs(x + 217));
   h += wild * 0.28 * (Math.sin(x * 0.11 + z * 0.05) + Math.sin(z * 0.13 - x * 0.04));
   return h;
@@ -123,8 +124,8 @@ export const ROUTE = [
   { p: [-168.9, 163.4], look: [-161.8, .7, 159], name: 'Indy’s Xmas Cameo' },
   { p: [-168.8, 155.5], look: [-162, .8, 158.6] },
   { p: [-161, 145], look: [-158, 1, 161] },
-  { p: [-143, 136], look: [-126, 1.5, 112] },
-  { p: [-124, 116], look: [-122, 3, 50] },
+  { p: [-143, 136], look: [-132, 1.2, 96] },
+  { p: [-124, 116], look: [-130, 1.2, 95] },
   { p: [-112, 100], look: [-120, 4, 46], name: 'Merry Christmas' },
 ];
 
@@ -208,8 +209,8 @@ export const SOLO = [ // px, py, height, type (d = bare hardwood, c = evergreen)
   [603, 305, 9, 'd'], [628, 303, 8, 'd'], [498, 260, 8, 'c'], [445, 215, 9, 'c'], [488, 215, 7, 'd'],
 ];
 
-// Natural garden, 27.4 m (90 ft) south-east of the great tree at [-125, 46]. evergreens: offset x, z, height, kind, lights
-export const MEADOW = { at: [-105.6, 65.4], rx: 7.6, rz: 6, evergreens: [
+// Natural garden, in a clearing on the hillside south of the great tree and above it, out of the walk's closing view. evergreens: offset x, z, height, kind, lights
+export const MEADOW = { at: [-132, 95], rx: 7.6, rz: 6, evergreens: [
   [-1.2, .6, 5.4, 'fir', 'warm'], [1.1, -1.3, 4.3, 'fir', 'cool'], [.9, 1.9, 3.5, 'fir', 'multi'], [-3.3, -1.4, 3.1, 'fir', 'warm'], [-3.6, 2, 2.3, 'fir', 'green'], [3.4, .9, 2.7, 'fir', 'warm'],
   [3.9, -1.9, 3.4, 'column', 'cool'], [4.7, -1.2, 2.8, 'column', 'cool'], [-5.4, .2, 1.7, 'fir', 'cool'], [-.9, 3.9, 1.8, 'fir', 'warm'], [-1.2, -3.4, 2, 'fir', 'red'], [5.6, 2.1, 1.5, 'fir', 'multi'],
 ] };

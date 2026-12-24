@@ -338,7 +338,7 @@ export function buildPark(k) {
   for (const [x, z, w, d] of [[-250, 33, 9, 7], [-251, 110, 11, 9]]) for (const q of [-1, 0, 1]) { const bx = x + q * w / 3, h = height(bx, z); k.box('wood', w / 3 - .8, .5, d, bx, h + .2, z, 0x7a5f45).snow(w / 3 - .7, .26, d + .1, bx, h + .52, z).solid(bx, z, w / 6 - .3, d / 2); }
   // Santa's sleigh, with Indy sitting beside it
   buildSleigh(k, -160.6, height(-160.6, 160.4), 160.4, Math.PI / 2, deer);
-  // natural garden south-east of the great tree: low junipers, boulders and soft light under the grasses
+  // natural garden on the hillside south of the great tree: low junipers, boulders and soft light under the grasses
   { const [cx, cz] = MEADOW.at; for (const [dx, dz, s, pal] of [[-4.6, -2.6, .55, 'warm'], [2.4, 3.4, .6, 'warm'], [5.2, .4, .45, 'cool'], [-2.6, 3.4, .5, 'multi'], [.2, -3, .5, 'warm']]) shrub(k, cx + dx, cz + dz, s, pal, r);
     for (const [dx, dz, s] of [[-4.9, 1.7, .5], [-4.3, 2.5, .3], [2.6, -3.3, .55], [3.4, -3.5, .32], [4.4, 3, .42], [-.4, 4.9, .34]]) k.add('frosted', rock(s, r), cx + dx, height(cx + dx, cz + dz) + s * .2, cz + dz, 0x7d7468, 0, r() * 3, 0).solid(cx + dx, cz + dz, s, s * .8);
     for (const [dx, dz] of [[-2.2, -.6], [2.2, .3], [0, 2.9], [-4.4, .8], [3.2, -2.6]]) k.spill(cx + dx, cz + dz, 3.4, SPILL.warm, .55); }

@@ -64,11 +64,13 @@ function plantTrees() {
   const r = rng(2026), trees = [], tint = new T.Color();
   const pick = () => { const v = r(); return v < .34 ? 'warm' : v < .62 ? 'multi' : v < .72 ? 'blue' : v < .81 ? 'cool' : v < .9 ? 'red' : 'green'; };
   const clear = (x, z, m) => {
-    if (route.nearest(x, z)[0] < (m + 1.1) ** 2) return false;
+    const [near, along] = route.nearest(x, z); if (near < (m + (along > route.total - 52 ? 9 : 1.1)) ** 2) return false; // the last stretch stays open to the great tree
     for (const s of solids) { if (s.r) { if (Math.hypot(x - s.x, z - s.z) < s.r + m) return false; continue; } const c = Math.cos(s.ry), n = Math.sin(s.ry), dx = x - s.x, dz = z - s.z; if (Math.abs(dx * c - dz * n) < s.hw + m * .8 && Math.abs(dx * n + dz * c) < s.hd + m * .8) return false; }
     for (const [w, ...p] of PATHS) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], l = (bx - ax) ** 2 + (bz - az) ** 2, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, 0, 1); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < w / 2 + m * .6) return false; }
     if (onConcrete(x, z, m * .7)) return false;
     for (const d of DOGS) if (Math.hypot(d.at[0] - x, d.at[1] - z) < m + 1.4) return false;
+    // the natural garden's clearing, and the view into it from the walk
+    { const [mx, mz] = MEADOW.at; if (Math.hypot((x - mx) / (MEADOW.rx + 2 + m), (z - mz) / (MEADOW.rz + 2 + m)) < 1 || (z > mz && z < 124 && Math.abs(x - mx) < 6 + m)) return false; }
     // keep the view of the great tree open all the way down the hill
     for (const [ax, az] of [[-66, 6.5], [-84, 13], [-96, 27]]) { const bx = -125, bz = 46, l = (bx - ax) ** 2 + (bz - az) ** 2, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, 0, 1); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < 5.5 + m) return false; }
     return Math.abs(z + 66) > 9 && x < 40;

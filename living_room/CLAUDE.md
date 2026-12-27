@@ -40,6 +40,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
   inpaint calls use the `photographic` preset.
 - **Seat at least four people.** The owner's rule for every room. An 84 in sofa counts as three, a lounge chair as one,
   a loveseat as two. Check it before writing prompts and again on the finished image, since pieces get simplified.
+- **Sofa details the owner likes.** An end table at each sofa end and beside a lounge chair, one throw blanket per couch,
+  and facing sofas centred on each other.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.
 - **Inspiration reaches the image models as text**, since Inpaint takes no style image.
 

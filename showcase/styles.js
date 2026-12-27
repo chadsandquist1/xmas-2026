@@ -1,6 +1,6 @@
 // Only finished, approved styles belong here. Photos are uploaded by publish-images.sh and are not in git.
 // Raise this whenever a photo is replaced, so browsers fetch the new one.
-export const photoVersion = 3;
+export const photoVersion = 4;
 
 export const styles = [
   {

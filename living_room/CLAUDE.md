@@ -54,6 +54,10 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
   chimney breast. Measure in plan feet with the camera, not in pixels, and keep it within half an inch.
 - **Airy bookcases.** The owner's rule for every bookcase: a mix of open space, botanicals, decorations and books,
   never rows of books.
+- **Turn furniture with a 3D guide.** Prompts alone do not control which way a chair faces. Draw a simple shaded 3D shape
+  with the fitted camera at its plan position, render it with `control-structure` (strength about 0.7), then cut it out
+  and place it with the same projection, which also gives the true size.
+- **Blankets drape.** Over the sofa back, into the crease, across the seat and over its front edge, ending in a fringe.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.
 - **Inspiration reaches the image models as text**, since Inpaint takes no style image.
 

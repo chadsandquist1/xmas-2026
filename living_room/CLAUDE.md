@@ -45,6 +45,9 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
 - **Sofa details the owner likes.** An end table at each sofa end and beside a lounge chair, one throw blanket per couch,
   and facing sofas centred on each other. An end table top sits one or two
   inches below the sofa arm; measure the arm with the camera first.
+- **Room & Board links.** Optional source of furniture ideas. When a piece resembles one of theirs, link its page in the
+  style's `shop` list. The images are AI-generated, so the page says similar, never exact. Their site blocks automated
+  fetches; take links from search results and never copy their photos.
 - **Vary the fireplace wall.** The owner does not want floor-to-ceiling bookcases in every room. At least one of the
   remaining styles keeps the existing brass globe sconces, with low built-ins under them.
 - **Airy bookcases.** The owner's rule for every bookcase: a mix of open space, botanicals, decorations and books,

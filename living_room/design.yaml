@@ -178,16 +178,16 @@ styles:
     lighting: warm winter daylight from the window at left, low fire glow
     blockout: {chimney: [178, 138, 92], shelves: [208, 188, 158], shade: [190, 168, 138], firebox: [18, 17, 17]}
     pieces:
-      shelves-left: textured sand coloured wall with two dark wood floating shelves with open space, a few books, a ceramic vase and a trailing plant, a tiled bench at the base
-      shelves-right: textured sand coloured wall with two dark wood floating shelves with open space, a few books, a small plant and a framed portrait, a tiled bench at the base
+      shelves-left: sand plaster wall with two dark wood floating shelves holding a plant, white vases and a few books, over a low tiled bench with a burgundy pad and a leaning print
+      shelves-right: sand plaster wall with two dark wood floating shelves holding a plant, a pitcher and a few books, over a low tiled bench with a burgundy pad
       chimney: chimney breast with softly rounded vertical corners entirely in stacked caramel tan glazed tile, tiled bench hearth, no mantel
       curtains: full-length sheer sand linen curtain panels on the existing brass rod
       rug: 9 by 12 ft cream wool rug with a scalloped rust-brown border
-      sofa: 84 in wide low modular olive green velvet sofa with rounded corners
-      table: 46 in rectangular travertine coffee table with rounded edges, nothing on it
-      seating: one low modular olive green velvet loveseat with rounded corners, facing the sofa
-      corner: tall amber ceramic vase with dried branches beside a small round wood stool
-      styling: one large art book and a small burgundy bowl
+      sofa: 84 in wide olive green velvet sofa with softly rolled arms and a cream knit throw
+      table: 46 by 29 in travertine coffee table with rounded corners on two stone plinths
+      seating: one olive green velvet loveseat with rolled arms and a cream throw, facing the sofa, plus two 20 in round caramel leather ottomans at the open end of the table (seats 7)
+      corner: small wood stump table at the far end of the sofa
+      styling: two art books and a small burgundy bowl
   calm-limestone:
     title: Calm limestone
     inspiration: [preferred_fireplace_4.avif, preferred_fireplace_10.jpg]

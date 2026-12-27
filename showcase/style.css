@@ -50,6 +50,11 @@ nav { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
 .info { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem 4rem; padding: clamp(1.5rem, 3vw, 2.75rem) var(--gutter); }
 .info > div:first-child { flex: 1 1 22rem; }
 .text { max-width: 58ch; margin-top: .6rem; color: var(--soft); }
+.shop { max-width: 58ch; margin-top: 1.25rem; }
+.shop h3 { font-size: 1.0625rem; font-weight: 600; }
+.shop ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding: 0; margin: .3rem 0; list-style: none; }
+.shop a { color: inherit; text-underline-offset: .2em; }
+.shop p { color: var(--soft); font-size: .95rem; }
 .controls { display: flex; flex-wrap: wrap; align-items: start; gap: .75rem 1.25rem; }
 .views { display: flex; background: #d9d6cf; }
 .views button, .open, .close { padding: .65rem 1.1rem; font-weight: 500; }

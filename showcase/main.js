@@ -35,6 +35,13 @@ function show(id) {
   after.alt = `The living room redesigned: ${s.name}`;
   $('h2').textContent = s.name;
   $('.text').textContent = s.text;
+  $('.shop').hidden = !s.shop?.length;
+  $('.shop ul').replaceChildren(...(s.shop ?? []).map(([name, href]) => {
+    const li = document.createElement('li'), a = document.createElement('a');
+    Object.assign(a, { href, textContent: name, target: '_blank', rel: 'noopener noreferrer' });
+    li.append(a);
+    return li;
+  }));
   for (const b of nav.children) b.toggleAttribute('aria-current', b.dataset.id === s.id);
   $('.full-before').src = url('original', 2048);
   $('.full-after').src = after.src;

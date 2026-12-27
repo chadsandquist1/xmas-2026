@@ -49,7 +49,12 @@ function show(id) {
   $('.full-before').src = url('original', 2048);
   $('.full-after').src = after.src;
   $('.full-after').alt = after.alt;
-  $('dialog figure:last-of-type figcaption').textContent = s.name;
+  $('.full-after + figcaption').textContent = s.name;
+  $('.second').hidden = !s.secondView;
+  if (s.secondView) {
+    $('.full-second').src = url(s.secondView, 2048);
+    $('.full-second').alt = `${after.alt}, seen from another angle`;
+  }
 }
 
 for (const s of styles) {

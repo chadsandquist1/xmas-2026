@@ -58,6 +58,11 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
   with the fitted camera at its plan position, render it with `control-structure` (strength about 0.7), then cut it out
   and place it with the same projection, which also gives the true size.
 - **Blankets drape.** Over the sofa back, into the crease, across the seat and over its front edge, ending in a fringe.
+- **Finish every room with the same light.** Real snow and window frames down to a sill at 2.2 ft on the window wall, tight dark
+  contact shadows, window light fading to the right, a warm fire glow on the hearth, and one shared softness and grain.
+  Run `touchup.clean` before this step; it only recognises untouched plate pixels.
+- **Second view.** IMG_1509 is published for Navy and leather as `secondView` in `styles.js`. Its original photo stays off
+  the site because it shows the kitchen and holiday decorations.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.
 - **Inspiration reaches the image models as text**, since Inpaint takes no style image.
 

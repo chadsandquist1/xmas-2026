@@ -1,6 +1,6 @@
 // Only finished, approved styles belong here. Photos are uploaded by publish-images.sh and are not in git.
 // Raise this whenever a photo is replaced, so browsers fetch the new one.
-export const photoVersion = 9;
+export const photoVersion = 10;
 
 export const styles = [
   {
@@ -18,7 +18,7 @@ export const styles = [
   {
     id: 'calm-limestone',
     name: 'Calm limestone',
-    text: 'Pale limestone rises to the ceiling between low oak cabinets, and the original brass and glass sconces stay. A cream sofa faces two curved lounge chairs across a moss rug.',
+    text: 'Pale limestone rises to the ceiling between low oak cabinets, and the original brass and glass sconces stay. An oatmeal sofa faces two walnut-backed barrel chairs across a moss rug.',
     palette: [['Limestone', '#d9c8a4'], ['Oak', '#c59a66'], ['Moss', '#66714f'], ['Cream', '#e6d9c3'], ['Blush', '#c98f8c']],
   },
 ];

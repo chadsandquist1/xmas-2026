@@ -38,6 +38,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
   measured shapes, then shelves, chimney and art are inpainted separately.
 - **Realistic photos, not 3D renderings.** The owner's rule. Painted shapes are guides and must be fully replaced;
   inpaint calls use the `photographic` preset.
+- **Check scale against the real room.** Compare each finished image side by side with the photo and the other rooms.
+  The fireplace wall is backlit, so it must be dimmer than a studio render, and lounge chairs turn toward the coffee table.
 - **Seat at least four people.** The owner's rule for every room. An 84 in sofa counts as three, a lounge chair as one,
   a loveseat as two. Check it before writing prompts and again on the finished image, since pieces get simplified.
 - **Sofa details the owner likes.** An end table at each sofa end and beside a lounge chair, one throw blanket per couch,

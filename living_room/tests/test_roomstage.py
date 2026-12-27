@@ -37,7 +37,7 @@ def layer(raw, name):
 def test_real_design_is_valid():
     d = load(ROOT / "design.yaml")
     assert len(d.styles) == 5
-    assert d.budget["cap_usd"] <= 10
+    assert d.budget["cap_usd"] <= 15
 
 
 @pytest.mark.parametrize("change, message", [

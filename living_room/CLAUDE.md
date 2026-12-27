@@ -26,8 +26,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
 - **Compositing.** Every edit is blended through a mask that fades inward, so pixels outside it are bit-identical.
 - **People approve masks.** `run` refuses until `approve-masks`; editing a mask cancels the approval.
 - **Reviews fail closed.** An unreadable review, or any score under 3, is a fail. Three attempts, then stop.
-- **Budget.** Worst-case cost is reserved before each call; a call that could pass $10 is refused. SDK retries are off
-  so nothing is billed twice. The owner wants to be told when spend nears $10.
+- **Budget.** Worst-case cost is reserved before each call; a call that could pass $15 is refused. SDK retries are off
+  so nothing is billed twice. The owner wants to be told when spend nears $15 (raised from $10 on 2026-12-27).
 - **Claude Opus 4.6.** The strongest Claude model this account can call; the 5.x models are refused.
 - **The empty room is rebuilt, not generated.** Erase failed three times on the right sofa (fog, an invented counter),
   so `plate.py` draws the hidden floor and walls from plan geometry and colours sampled from the photo. No Bedrock cost.

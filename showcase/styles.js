@@ -1,6 +1,6 @@
 // Only finished, approved styles belong here. Photos are uploaded by publish-images.sh and are not in git.
 // Raise this whenever a photo is replaced, so browsers fetch the new one.
-export const photoVersion = 13;
+export const photoVersion = 14;
 
 export const styles = [
   {
@@ -39,8 +39,8 @@ export const styles = [
   {
     id: 'soft-curves',
     name: 'Soft curves',
-    text: 'Caramel tile rises over a gas fire between sand plaster walls and floating shelves. An olive velvet sofa, a matching loveseat and two leather ottomans seat seven around a travertine table.',
-    palette: [['Sand', '#c4aa86'], ['Caramel tile', '#ac865e'], ['Olive velvet', '#5b5f24'], ['Travertine', '#d8c8ae'], ['Burgundy', '#6b2a2e']],
+    text: 'Caramel tile rises over a gas fire between sand plaster walls and floating shelves. A mushroom taupe velvet sofa, a matching loveseat and two leather ottomans seat seven around a travertine table.',
+    palette: [['Sand', '#c4aa86'], ['Caramel tile', '#ac865e'], ['Mushroom taupe', '#82796a'], ['Travertine', '#d8c8ae'], ['Rust', '#8f4a2a']],
     shop: [
       ['Reese sofa and loveseat', 'https://www.roomandboard.com/catalog/living/sofas-and-loveseats/reese-sofas'],
       ['Lind round leather ottoman', 'https://www.roomandboard.com/catalog/living/ottomans/lind-leather-ottomans'],

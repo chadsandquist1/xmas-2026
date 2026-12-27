@@ -16,8 +16,8 @@ models:                                # confirmed callable on this account, 202
   style-guide: us.stability.stable-image-style-guide-v1:0
 
 budget:                                # us-west-2 list prices, AWS Pricing API, 2026-12-27
-  cap_usd: 10.00
-  warn_usd: 8.00
+  cap_usd: 15.00
+  warn_usd: 13.00
   usd_per_image: 0.07
   claude_usd_per_mtok_in: 5.50
   claude_usd_per_mtok_out: 27.50
@@ -174,20 +174,20 @@ styles:
   soft-curves:
     title: Soft curves
     inspiration: [preferred_fireplace_3.jpg]
-    palette: [caramel tan, olive velvet, travertine, sand, burgundy accents]
+    palette: [caramel tan, mushroom taupe velvet, travertine, sand, rust accents]
     lighting: warm winter daylight from the window at left, low fire glow
     blockout: {chimney: [178, 138, 92], shelves: [208, 188, 158], shade: [190, 168, 138], firebox: [18, 17, 17]}
     pieces:
-      shelves-left: sand plaster wall with two dark wood floating shelves holding a plant, white vases and a few books, over a low tiled bench with a burgundy pad and a leaning print
-      shelves-right: sand plaster wall with two dark wood floating shelves holding a plant, a pitcher and a few books, over a low tiled bench with a burgundy pad
+      shelves-left: sand plaster wall with two dark wood floating shelves holding a plant, white vases and a few books, over a low tiled bench with a rust pad and a leaning print
+      shelves-right: sand plaster wall with two dark wood floating shelves holding a plant, a pitcher and a few books, over a low tiled bench with a rust pad
       chimney: chimney breast with softly rounded vertical corners entirely in stacked caramel tan glazed tile, tiled bench hearth, no mantel
       curtains: full-length sheer sand linen curtain panels on the existing brass rod
       rug: 9 by 12 ft cream wool rug with a scalloped rust-brown border
-      sofa: 84 in wide olive green velvet sofa with softly rolled arms and a cream knit throw
-      table: 46 by 29 in travertine coffee table with rounded corners on two stone plinths
-      seating: one olive green velvet loveseat with rolled arms and a cream throw, facing the sofa, plus two 20 in round caramel leather ottomans at the open end of the table (seats 7)
+      sofa: 76 in wide mushroom taupe velvet sofa with softly rolled arms and a rust knit throw
+      table: 41 by 26 in travertine coffee table with rounded corners on two stone plinths
+      seating: one mushroom taupe velvet loveseat with rolled arms and a rust throw, facing the sofa, plus two 18 in round caramel leather ottomans at the open end of the table (seats 7)
       corner: small wood stump table at the far end of the sofa
-      styling: two art books and a small burgundy bowl
+      styling: two art books and a small rust bowl
   calm-limestone:
     title: Calm limestone
     inspiration: [preferred_fireplace_4.avif, preferred_fireplace_10.jpg]

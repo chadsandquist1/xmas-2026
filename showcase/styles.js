@@ -1,6 +1,6 @@
 // Only finished, approved styles belong here. Photos are uploaded by publish-images.sh and are not in git.
 // Raise this whenever a photo is replaced, so browsers fetch the new one.
-export const photoVersion = 14;
+export const photoVersion = 15;
 
 export const styles = [
   {
@@ -45,6 +45,17 @@ export const styles = [
       ['Reese sofa and loveseat', 'https://www.roomandboard.com/catalog/living/sofas-and-loveseats/reese-sofas'],
       ['Lind round leather ottoman', 'https://www.roomandboard.com/catalog/living/ottomans/lind-leather-ottomans'],
       ['Rae end table', 'https://roomandboard.com/catalog/bedroom/emerson-storage-bed-in-walnut/rae-end-table'],
+    ],
+  },
+  {
+    id: 'terracotta-oak',
+    name: 'Terracotta and oak',
+    text: 'Stacked terracotta tile and a thick oak mantel frame a gas fire, with oak shelves on white plaster walls. A linen sofa and two woven cane chairs seat five around a solid oak table.',
+    palette: [['White plaster', '#dcd8cd'], ['Oak', '#bc9266'], ['Terracotta', '#9c5a41'], ['Linen', '#a8967c'], ['Ivory wool', '#e0d6c6']],
+    shop: [
+      ['Stevens sofa', 'https://www.roomandboard.com/catalog/living/sofas-and-loveseats/stevens-sofas'],
+      ['Corbett coffee table', 'https://www.roomandboard.com/catalog/living/coffee-tables/corbett-coffee-tables'],
+      ['Ericson wood-frame lounge chair', 'https://www.roomandboard.com/catalog/living/chairs/ericson-lounge-chair'],
     ],
   },
 ];

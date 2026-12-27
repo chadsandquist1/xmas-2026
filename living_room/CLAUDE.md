@@ -61,6 +61,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
 - **Finish every room with the same light.** Real snow and window frames down to a sill at 2.2 ft on the window wall, tight dark
   contact shadows, window light fading to the right, a warm fire glow on the hearth, and one shared softness and grain.
   Run `touchup.clean` before this step; it only recognises untouched plate pixels.
+- **Clean cut-outs.** Remove the old background colour from the edges of a piece before moving it to another wall, cut it off at its
+  own base, and keep contact shadows off furniture standing in front. Check every piece at 3x zoom before publishing.
 - **Second view.** IMG_1509 is published for Navy and leather as `secondView` in `styles.js`. Its original photo stays off
   the site because it shows the kitchen and holiday decorations.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.

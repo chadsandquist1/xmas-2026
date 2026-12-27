@@ -42,6 +42,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
   a loveseat as two. Check it before writing prompts and again on the finished image, since pieces get simplified.
 - **Sofa details the owner likes.** An end table at each sofa end and beside a lounge chair, one throw blanket per couch,
   and facing sofas centred on each other.
+- **Vary the fireplace wall.** The owner does not want floor-to-ceiling bookcases in every room. At least one of the
+  remaining styles keeps the existing brass globe sconces, with low built-ins under them.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.
 - **Inspiration reaches the image models as text**, since Inpaint takes no style image.
 

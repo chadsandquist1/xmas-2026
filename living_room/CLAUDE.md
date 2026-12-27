@@ -41,7 +41,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
 - **Seat at least four people.** The owner's rule for every room. An 84 in sofa counts as three, a lounge chair as one,
   a loveseat as two. Check it before writing prompts and again on the finished image, since pieces get simplified.
 - **Sofa details the owner likes.** An end table at each sofa end and beside a lounge chair, one throw blanket per couch,
-  and facing sofas centred on each other.
+  and facing sofas centred on each other. An end table top sits one or two
+  inches below the sofa arm; measure the arm with the camera first.
 - **Vary the fireplace wall.** The owner does not want floor-to-ceiling bookcases in every room. At least one of the
   remaining styles keeps the existing brass globe sconces, with low built-ins under them.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.

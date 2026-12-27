@@ -195,15 +195,15 @@ styles:
     lighting: soft even winter daylight from the window at left, low fire glow
     blockout: {chimney: [214, 208, 196], shelves: [104, 68, 44], shade: [66, 42, 28], firebox: [18, 17, 17]}
     pieces:
-      shelves-left: built-in walnut shelving, closed drawers below and open shelves above, sparsely styled with white and black ceramics
-      shelves-right: built-in walnut shelving, closed drawers below and open shelves above, sparsely styled with a white vase, books and a black bowl
-      chimney: chimney breast with a smooth pale limestone surround to 5 ft and vertical walnut slats above to the ceiling, low limestone hearth
+      shelves-left: plain warm white wall with the room's existing brass and white globe sconce, over a low pale oak cabinet about 3 ft tall
+      shelves-right: plain warm white wall with the room's existing brass and white globe sconce, over a low pale oak cabinet about 3 ft tall
+      chimney: chimney breast in large smooth pale limestone slabs from floor to ceiling, flat limestone hearth, no mantel
       curtains: full-length sheer off-white curtain panels on the existing brass rod
       rug: 9 by 10 ft plain moss green wool rug with a soft sheen
-      sofa: 84 in wide oatmeal boucle sofa with clean lines, one moss and one blush cushion
-      table: 40 in round black marble drum coffee table, nothing on it
-      seating: two curved cream upholstered lounge chairs, facing the sofa
-      corner: slim black arc floor lamp with a white dome shade
+      sofa: 84 in wide oatmeal boucle sofa with clean lines, one moss green and one blush cushion
+      table: 40 in round black marble drum coffee table, holding a white ceramic vase of dried flowers and a small black bowl
+      seating: two curved cream upholstered lounge chairs, facing the sofa, rendered one at a time
+      corner: left open, since the wall sconce lights it
       styling: two white ceramic vases with dried flowers and a small black bowl
   terracotta-oak:
     title: Terracotta and oak

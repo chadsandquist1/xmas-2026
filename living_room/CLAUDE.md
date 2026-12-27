@@ -50,6 +50,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
   fetches; take links from search results and never copy their photos.
 - **Vary the fireplace wall.** The owner does not want floor-to-ceiling bookcases in every room. At least one of the
   remaining styles keeps the existing brass globe sconces, with low built-ins under them.
+- **Centre the fireplace.** The owner's rule for every room: the firebox, and any art above it, sit centred on the
+  chimney breast. Measure in plan feet with the camera, not in pixels, and keep it within half an inch.
 - **Airy bookcases.** The owner's rule for every bookcase: a mix of open space, botanicals, decorations and books,
   never rows of books.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.

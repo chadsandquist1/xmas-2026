@@ -16,8 +16,8 @@ models:                                # confirmed callable on this account, 202
   style-guide: us.stability.stable-image-style-guide-v1:0
 
 budget:                                # us-west-2 list prices, AWS Pricing API, 2026-12-27
-  cap_usd: 5.00                        # agreed checkpoint for style 1; the overall limit is 10
-  warn_usd: 4.00                       # print a warning from here on
+  cap_usd: 10.00
+  warn_usd: 8.00
   usd_per_image: 0.07
   claude_usd_per_mtok_in: 5.50
   claude_usd_per_mtok_out: 27.50
@@ -161,15 +161,15 @@ styles:
     lighting: soft winter daylight from the window at left, low fire glow
     blockout: {chimney: [44, 58, 82], shelves: [226, 220, 208], shade: [205, 198, 186], firebox: [18, 17, 17]}
     pieces:
-      shelves-left: warm white wall with four dark walnut floating shelves holding dark ceramics and a few books, low white stone ledge at the base
-      shelves-right: warm white wall with four dark walnut floating shelves holding books, small framed art and a dark vase, low white stone ledge at the base
+      shelves-left: warm white painted built-in bookcase from floor to ceiling, shelves filled with books and dark ceramics, closed cabinet doors at the base
+      shelves-right: warm white painted built-in bookcase from floor to ceiling, shelves filled with books, a dark vase and small framed art, closed cabinet doors at the base
       chimney: chimney breast entirely in stacked matte navy handmade tile, white stone hearth ledge, no mantel
       curtains: full-length plain ivory linen curtain panels on the existing brass rod
       rug: 9 by 10 ft low-pile faded vintage rug in muted tan and rust
       sofa: 84 in wide pale sage green sofa with clean lines and two brown and cream checked cushions
-      table: 40 in round dark walnut drum coffee table with fluted sides, nothing on it
-      seating: two tufted cognac leather lounge chairs with walnut legs, facing the sofa
-      corner: black iron floor lamp with a white shade beside a leafy plant in a white pot
+      table: 40 in round dark walnut drum coffee table with fluted sides, holding a dark vase of burgundy branches and a small black dish
+      seating: one tufted cognac leather lounge chair with walnut legs, facing the sofa
+      corner: black iron floor lamp with a white shade
       styling: dark ceramic vase of burgundy branches and a small black stone dish
   soft-curves:
     title: Soft curves

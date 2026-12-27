@@ -1,4 +1,4 @@
-import { styles } from './styles.js';
+import { photoVersion, styles } from './styles.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('.stage'), range = $('.stage input'), after = $('.after'), nav = $('nav'), dialog = $('dialog');
@@ -17,10 +17,12 @@ function setView(view) {
 }
 $('.views').addEventListener('click', (e) => e.target.dataset.view && setView(e.target.dataset.view));
 
+const url = (name, width) => `images/${name}-${width}.jpg?v=${photoVersion}`;
+
 function photo(img, name) {
   img.sizes = '100vw';
-  img.srcset = `images/${name}-1200.jpg 1200w, images/${name}-2048.jpg 2048w`;
-  img.src = `images/${name}-2048.jpg`;
+  img.srcset = `${url(name, 1200)} 1200w, ${url(name, 2048)} 2048w`;
+  img.src = url(name, 2048);
 }
 
 function show(id) {
@@ -34,7 +36,7 @@ function show(id) {
   $('h2').textContent = s.name;
   $('.text').textContent = s.text;
   for (const b of nav.children) b.toggleAttribute('aria-current', b.dataset.id === s.id);
-  $('.full-before').src = 'images/original-2048.jpg';
+  $('.full-before').src = url('original', 2048);
   $('.full-after').src = after.src;
   $('.full-after').alt = after.alt;
   $('dialog figure:last-of-type figcaption').textContent = s.name;

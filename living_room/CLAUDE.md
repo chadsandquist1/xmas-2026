@@ -38,6 +38,8 @@ Run everything from `living_room/`. This repo is public and a push to `main` dep
   measured shapes, then shelves, chimney and art are inpainted separately.
 - **Realistic photos, not 3D renderings.** The owner's rule. Painted shapes are guides and must be fully replaced;
   inpaint calls use the `photographic` preset.
+- **Seat at least four people.** The owner's rule for every room. An 84 in sofa counts as three, a lounge chair as one,
+  a loveseat as two. Check it before writing prompts and again on the finished image, since pieces get simplified.
 - **Harmonize is optional.** It redraws the whole image, so it is saved separately and dropped if architecture changes.
 - **Inspiration reaches the image models as text**, since Inpaint takes no style image.
 

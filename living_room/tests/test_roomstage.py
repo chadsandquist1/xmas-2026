@@ -9,7 +9,7 @@ import pytest
 import yaml
 from PIL import Image
 
-from roomstage import brain, geometry, imaging, plate
+from roomstage import brain, geometry, imaging, plate, touchup
 from roomstage.bedrock import Bedrock, BudgetExceeded, Filtered, Ledger, build_image_request
 from roomstage.config import ConfigError, load, parse
 from roomstage.pipeline import NeedsReview, Run
@@ -120,6 +120,19 @@ def test_published_photos_hide_private_areas_and_carry_no_metadata():
     assert out.info == {}
     assert np.array_equal(a[:40], b[:40]) and not np.array_equal(a[40:60, 50:90], b[40:60, 50:90])
     assert b[40:60, 50:90].std() < a[40:60, 50:90].std() / 3
+
+
+def test_touchup_fills_hidden_glass_but_keeps_furniture():
+    photo = np.full((300, 60, 3), 200, np.uint8)
+    plate = np.full((300, 60, 3), 90, np.uint8)
+    glass, wall = np.zeros((300, 60), bool), np.zeros((300, 60), bool)
+    glass[180:280, 10:50] = True
+    better, touched = touchup.fill_down(photo, plate, glass, wall)
+    assert np.array_equal(touched, glass)
+    final = plate.copy()
+    final[220:280, 10:50] = 30  # a sofa in front of the window
+    out = touchup.keep_furniture(final, plate, better, touched)
+    assert out[200, 30, 0] > 190 and out[250, 30, 0] == 30 and out[100, 30, 0] == 90
 
 
 # ---------- geometry ----------

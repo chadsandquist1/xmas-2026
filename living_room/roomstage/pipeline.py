@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from . import brain, geometry, imaging, plate
+from . import brain, geometry, imaging, plate, touchup
 from .bedrock import Bedrock, Filtered
 
 OBJECT_GROW = 22  # px added around outlines of existing objects, to catch edges and shadows
@@ -305,7 +305,10 @@ class Run:
         blur = self.d.views[self.view].get("blur", [])
         final = Path(folder)
         final.mkdir(parents=True, exist_ok=True)
-        for name, im in (("original", self.photo()), (self.style, self.input_image(len(self.stages)))):
+        design = self.input_image(len(self.stages))
+        if self.view == "IMG_1508":
+            design = Image.fromarray(touchup.clean(self, design))
+        for name, im in (("original", self.photo()), (self.style, design)):
             im = imaging.publishable(im, blur)
             for width in (2048, 1200):
                 size = (width, round(width * im.height / im.width))

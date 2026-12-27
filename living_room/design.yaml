@@ -161,8 +161,8 @@ styles:
     lighting: soft winter daylight from the window at left, low fire glow
     blockout: {chimney: [44, 58, 82], shelves: [226, 220, 208], shade: [205, 198, 186], firebox: [18, 17, 17]}
     pieces:
-      shelves-left: warm white painted built-in bookcase from floor to ceiling, shelves filled with books and dark ceramics, closed cabinet doors at the base
-      shelves-right: warm white painted built-in bookcase from floor to ceiling, shelves filled with books, a dark vase and small framed art, closed cabinet doors at the base
+      shelves-left: warm white painted built-in bookcase from floor to ceiling, shelves with open space, potted plants, white ceramics and a few books, closed cabinet doors at the base
+      shelves-right: warm white painted built-in bookcase from floor to ceiling, shelves with open space, potted plants, white vases and a few books, closed cabinet doors at the base
       chimney: chimney breast entirely in stacked matte navy handmade tile, white stone hearth ledge, no mantel
       curtains: full-length plain ivory linen curtain panels on the existing brass rod
       rug: 9 by 10 ft low-pile faded vintage rug in muted tan and rust
@@ -178,8 +178,8 @@ styles:
     lighting: warm winter daylight from the window at left, low fire glow
     blockout: {chimney: [178, 138, 92], shelves: [208, 188, 158], shade: [190, 168, 138], firebox: [18, 17, 17]}
     pieces:
-      shelves-left: textured sand coloured wall with two dark wood floating shelves holding books and a trailing plant, a tiled bench at the base
-      shelves-right: textured sand coloured wall with two dark wood floating shelves holding books and a framed portrait, a tiled bench at the base
+      shelves-left: textured sand coloured wall with two dark wood floating shelves with open space, a few books, a ceramic vase and a trailing plant, a tiled bench at the base
+      shelves-right: textured sand coloured wall with two dark wood floating shelves with open space, a few books, a small plant and a framed portrait, a tiled bench at the base
       chimney: chimney breast with softly rounded vertical corners entirely in stacked caramel tan glazed tile, tiled bench hearth, no mantel
       curtains: full-length sheer sand linen curtain panels on the existing brass rod
       rug: 9 by 10 ft cream wool rug with a scalloped rust-brown border
@@ -212,8 +212,8 @@ styles:
     lighting: bright soft winter daylight from the window at left, low fire glow
     blockout: {chimney: [232, 228, 220], shelves: [190, 152, 106], shade: [222, 216, 206], firebox: [18, 17, 17]}
     pieces:
-      shelves-left: natural oak low cabinet with two open oak shelves above on a white wall, a few books and stoneware
-      shelves-right: natural oak low cabinet with two open oak shelves above on a white wall, a woven basket and white ceramics
+      shelves-left: natural oak low cabinet with two open oak shelves above on a white wall, open space, a few books, a small plant and stoneware
+      shelves-right: natural oak low cabinet with two open oak shelves above on a white wall, open space, a woven basket, a trailing plant, a few books and white ceramics
       chimney: chimney breast with a stacked terracotta tile surround to 4 ft 6 in, thick natural oak mantel with two small vases, smooth white plaster above to the ceiling, pale stone hearth
       curtains: full-length plain white linen curtain panels on the existing brass rod
       rug: 9 by 10 ft ivory wool rug with faint geometric pattern in pale rose

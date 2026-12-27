@@ -24,6 +24,8 @@ bootstrap/   one-time IAM role so GitHub Actions can deploy without AWS keys
 
 Run it locally with `python3 -m http.server 4180 --directory site`, then open http://127.0.0.1:4180.
 
+The live site is served under `/xmas/` (Terraform variable `site_path`); the bare domain redirects there. Keep links in `site/` relative. If the path changes, update the two `og:` URLs in `site/index.html` too.
+
 Positions come from an aerial photo and OpenStreetMap (© OpenStreetMap contributors). The reference photos stay out of git (`inspiration_images/`).
 
 Pull requests run a secret scan and post a Terraform plan. Pushing to `main` runs the secret scan, then deploys.

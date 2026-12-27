@@ -9,3 +9,14 @@ variable "bucket_prefix" {
   type        = string
   default     = "xmas-2026"
 }
+
+variable "site_path" {
+  description = "Path segment the site is served under, without slashes."
+  type        = string
+  default     = "xmas"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+$", var.site_path))
+    error_message = "site_path must be a single lowercase segment without slashes."
+  }
+}

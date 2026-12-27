@@ -50,13 +50,18 @@ resource "aws_s3_object" "site" {
   for_each = local.site_files
 
   bucket       = aws_s3_bucket.site.id
-  key          = each.value
+  key          = "${var.site_path}/${each.value}"
   source       = "${local.site_dir}/${each.value}"
   etag         = filemd5("${local.site_dir}/${each.value}")
   content_type = lookup(local.content_types, lower(element(split(".", each.value), length(split(".", each.value)) - 1)), "application/octet-stream")
 
   # Everything outside images/ always revalidates so updates show up right away.
   cache_control = startswith(each.value, "images/") ? "public, max-age=86400" : "no-cache"
+
+  # If the path changes, upload the new copies before removing the old ones.
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # ---------- CloudFront (HTTPS) ----------
@@ -75,12 +80,24 @@ data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
 
+# The site lives under /<site_path>/. S3 has no directory indexes, so this serves index.html there,
+# and sends the bare domain (the original address) to the new one.
+resource "aws_cloudfront_function" "site_path" {
+  name    = "${aws_s3_bucket.site.bucket}-site-path"
+  runtime = "cloudfront-js-2.0"
+  comment = "Serve the site under /${var.site_path}/"
+  publish = true
+  code    = templatefile("${path.module}/site-path.js.tftpl", { site_path = var.site_path })
+}
+
 resource "aws_cloudfront_distribution" "site" {
-  enabled             = true
-  is_ipv6_enabled     = true
-  comment             = "Xmas 2026"
-  default_root_object = "index.html"
-  price_class         = "PriceClass_100"
+  enabled         = true
+  is_ipv6_enabled = true
+  comment         = "Xmas 2026"
+  price_class     = "PriceClass_100"
+
+  # Upload files before pointing the distribution at them.
+  depends_on = [aws_s3_object.site]
 
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name
@@ -95,6 +112,11 @@ resource "aws_cloudfront_distribution" "site" {
     cached_methods         = ["GET", "HEAD"]
     compress               = true
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.site_path.arn
+    }
   }
 
   restrictions {

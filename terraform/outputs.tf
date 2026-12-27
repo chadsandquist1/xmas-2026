@@ -5,7 +5,7 @@ output "bucket_name" {
 
 output "site_url" {
   description = "HTTPS link to the site, served by CloudFront."
-  value       = "https://${aws_cloudfront_distribution.site.domain_name}"
+  value       = "https://${aws_cloudfront_distribution.site.domain_name}/${var.site_path}/"
 }
 
 output "cloudfront_distribution_id" {

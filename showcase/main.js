@@ -1,7 +1,7 @@
 import { photoVersion, styles } from './styles.js';
 
 const $ = (s) => document.querySelector(s);
-const stage = $('.stage'), range = $('.stage input'), after = $('.after'), nav = $('nav'), dialog = $('dialog');
+const stage = $('.stage'), range = $('.stage input'), after = $('.after'), nav = $('header nav'), links = $('.switch'), dialog = $('dialog');
 const words = ['Two', 'Two', 'Two', 'Three', 'Four', 'Five'];
 
 document.title = $('h1').textContent = `One Room, ${words[styles.length] ?? styles.length} Ways`;
@@ -42,7 +42,10 @@ function show(id) {
     li.append(a);
     return li;
   }));
-  for (const b of nav.children) b.toggleAttribute('aria-current', b.dataset.id === s.id);
+  for (const el of [...nav.children, ...links.children]) {
+    if (el.dataset.id === s.id) el.setAttribute('aria-current', 'true');
+    else el.removeAttribute('aria-current');
+  }
   $('.full-before').src = url('original', 2048);
   $('.full-after').src = after.src;
   $('.full-after').alt = after.alt;
@@ -66,6 +69,11 @@ for (const s of styles) {
   b.append(strip, label);
   b.addEventListener('click', () => { location.hash = s.id; });
   nav.append(b);
+  const a = document.createElement('a');
+  a.href = `#${s.id}`;
+  a.dataset.id = s.id;
+  a.textContent = s.name;
+  links.append(a);
 }
 for (const img of stage.querySelectorAll('img')) img.addEventListener('error', () => { $('.missing').hidden = false; });
 $('.open').addEventListener('click', () => dialog.showModal());

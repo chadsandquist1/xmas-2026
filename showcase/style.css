@@ -21,7 +21,7 @@ header { display: flex; flex-wrap: wrap; align-items: end; justify-content: spac
   padding: clamp(1.25rem, 3vw, 2.5rem) var(--gutter) clamp(1rem, 2vw, 1.75rem); }
 
 /* Each style is a strip of paint chips cut from its own palette. */
-nav { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
+header nav { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
 .chip { padding: 0; text-align: left; color: var(--soft); }
 .chip span { display: flex; width: 9.5rem; height: 2.5rem; transition: height .25s ease; }
 .chip i { flex: 1; }
@@ -61,11 +61,15 @@ nav { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
 .views [aria-pressed=true] { background: var(--ink); color: #fff; }
 .open, .close { background: var(--accent); color: #fff; }
 
-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; padding: 4.5rem var(--gutter) 2rem; background: var(--plaster); color: inherit; }
-dialog[open] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: 1.5rem; align-content: center; overflow: auto; }
+dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; padding: 0 var(--gutter) 2rem; background: var(--plaster); color: inherit; }
+dialog[open] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: 1.5rem; align-content: start; overflow: auto; }
 dialog img { width: 100%; height: auto; display: block; }
 dialog figcaption { padding-top: .5rem; font-weight: 500; }
-.close { position: fixed; top: 1rem; right: var(--gutter); }
+.bar { position: sticky; top: 0; z-index: 1; grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1rem 0; background: var(--plaster); }
+.switch { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.switch a { padding: .3rem 0; color: var(--soft); font-weight: 500; text-underline-offset: .3em; }
+.switch a[aria-current] { color: var(--ink); text-decoration-thickness: 3px; text-decoration-color: var(--accent); }
 footer { padding: 0 var(--gutter) 2.5rem; color: var(--soft); font-size: .95rem; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

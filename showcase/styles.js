@@ -1,6 +1,6 @@
 // Only finished, approved styles belong here. Photos are uploaded by publish-images.sh and are not in git.
 // Raise this whenever a photo is replaced, so browsers fetch the new one.
-export const photoVersion = 2;
+export const photoVersion = 3;
 
 export const styles = [
   {
@@ -12,7 +12,7 @@ export const styles = [
   {
     id: 'navy-leather',
     name: 'Navy and leather',
-    text: 'Navy tile frames the gas fire between white bookcases, with a sage sofa facing a tufted leather loveseat across a vintage-style rug.',
+    text: 'Navy tile frames the gas fire between white bookcases with cream cabinets. A sage sofa faces a tufted leather loveseat across a vintage-style rug.',
     palette: [['Warm white', '#e9e4d8'], ['Cognac leather', '#8a4f26'], ['Navy tile', '#2c3a52'], ['Sage', '#a3a48f'], ['Rust', '#b4572f']],
   },
 ];

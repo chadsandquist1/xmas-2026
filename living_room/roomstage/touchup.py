@@ -25,7 +25,9 @@ def fill_down(photo, plate, glass, wall):
 def keep_furniture(final, plate, better, touched):
     """Use the better background only where the final image still shows the plate."""
     same = (np.abs(final.astype(int) - plate).max(2) <= 2) & touched
-    same = cv2.morphologyEx(same.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    # drop specks first: a sheer curtain can match the plate by chance in single pixels
+    same = cv2.morphologyEx(same.astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    same = cv2.morphologyEx(same, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     a = np.clip(cv2.GaussianBlur(same.astype(np.float32), (0, 0), 1.5), 0, 1)[..., None]
     return np.rint(final * (1 - a) + better * a).astype(np.uint8)
 

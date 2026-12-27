@@ -131,8 +131,11 @@ def test_touchup_fills_hidden_glass_but_keeps_furniture():
     assert np.array_equal(touched, glass)
     final = plate.copy()
     final[220:280, 10:50] = 30  # a sofa in front of the window
+    final[190, 12] = 60  # a lone pixel that differs must not matter, and a lone match must not show
+    final[240, 30] = 90
     out = touchup.keep_furniture(final, plate, better, touched)
     assert out[200, 30, 0] > 190 and out[250, 30, 0] == 30 and out[100, 30, 0] == 90
+    assert out[240, 30, 0] == 90
 
 
 # ---------- geometry ----------

@@ -14,3 +14,17 @@ tfplan
 
 # original reference photos: large, and the phone ones may carry GPS data
 inspiration_images/
+
+# living_room renderer: private photos, floor plan, renders and local env never go in this public repo
+living_room/existing photos/
+living_room/inspiration photos/
+living_room/architecture_diagram/
+living_room/inputs/
+living_room/work/
+living_room/.venv/
+# showcase photos go straight to S3 with showcase/publish-images.sh
+showcase/images/
+*.[hH][eE][iI][cC]
+__pycache__/
+.pytest_cache/
+.aws/

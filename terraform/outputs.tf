@@ -12,3 +12,8 @@ output "cloudfront_distribution_id" {
   description = "CloudFront distribution ID, for cache invalidations."
   value       = aws_cloudfront_distribution.site.id
 }
+
+output "showcase_url" {
+  description = "HTTPS link to the living-room showcase."
+  value       = "https://${aws_cloudfront_distribution.site.domain_name}/${var.showcase_path}/"
+}

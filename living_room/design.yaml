@@ -1,0 +1,224 @@
+# Everything the renderer needs to know about the room and the five designs.
+# Lengths are feet unless a name says otherwise. Paths are relative to this file.
+
+inputs:
+  room: existing photos
+  plan: architecture_diagram
+  inspiration: inspiration photos      # style only, never architecture
+
+models:                                # confirmed callable on this account, 2026-12-27
+  region: us-west-2
+  claude: us.anthropic.claude-opus-4-6-v1
+  inpaint: us.stability.stable-image-inpaint-v1:0
+  erase: us.stability.stable-image-erase-object-v1:0
+  search-replace: us.stability.stable-image-search-replace-v1:0
+  control-structure: us.stability.stable-image-control-structure-v1:0
+  style-guide: us.stability.stable-image-style-guide-v1:0
+
+budget:                                # us-west-2 list prices, AWS Pricing API, 2026-12-27
+  cap_usd: 5.00                        # agreed checkpoint for style 1; the overall limit is 10
+  warn_usd: 4.00                       # print a warning from here on
+  usd_per_image: 0.07
+  claude_usd_per_mtok_in: 5.50
+  claude_usd_per_mtok_out: 27.50
+
+render:
+  size: [2048, 1536]
+  feather_px: 14
+  max_attempts: 3
+
+room:                                  # x: window wall -> dining wall, y: fireplace wall -> camera
+  width: 13.02                         # 13'-0 1/4", labelled on the plan
+  length: 21.5                         # 21'-6", labelled on the plan
+  ceiling: 8.0                         # confirmed by the owner as "about 8 ft"
+  dining_opening_y: [2.75, 7.75]       # scaled from the plan; keep furniture clear of it
+
+views:
+  IMG_1508:
+    blur: [[300, 458, 365, 502]]       # street sign: blurred in anything published
+    focal_px: 1420                     # 24 mm equivalent lens, from the photo's EXIF
+    start: [[9, 18, 5], [5, 0, 3]]
+    points:                            # [plan x, y, z], [pixel x, y]
+      - [[0, 0, 8], [968, 245]]
+      - [[13.02, 0, 8], [1965, 177]]
+    lines:                             # a pixel lying somewhere on the line between two plan points
+      - [[0, 0, 8], [0, 20, 8], [569, 114]]
+      - [[13.02, 0, 8], [13.02, 10, 8], [2048, 108]]
+      - [[0, 0.84, 0], [13.02, 0.84, 0], [1556, 810]]
+      - [[0, 0.84, 0], [13.02, 0.84, 0], [1622, 816]]
+      - [[13.02, 0, 0], [13.02, 0, 8], [1945, 500]]
+
+# Emptying the room. Runs once per view and is shared by all five styles. "rebuild" uses no Bedrock calls.
+clear:
+  - name: empty-room
+    op: rebuild
+    objects:
+      - right sofa with cushions
+      - black side table at right
+      - table lamp
+      - leather armchair
+      - left sofa with cushions
+      - round side table at left
+      - red inflatable outside the window
+      - corner items and small side table by the fireplace
+      - framed print on the window wall
+      - coffee table with everything on it
+      - patterned rug
+      - leftover shadows
+
+# Pieces shared by every style. Boxes are [min, max] in feet and decide the masks.
+layout:                                # order matters: things further back go in first
+  - name: blockout                     # free: flat measured shapes that hide the old wall and guide the next steps
+    op: paint
+    where: the far wall
+    boxes: [{x: [0, 13.02], y: [0, 0.9], z: [0, 8]}, {x: [3.84, 9.18], y: [0, 1.0], z: [0, 8]}, {x: [3.84, 9.18], y: [0, 2.2], z: [0, 0.5]}]
+    paint:                             # drawn in order; colour names come from each style's blockout
+      - {colour: shelves, x: [0, 13.02], y: [0, 0.05], z: [0, 8]}
+      - {colour: shade, x: [0.15, 3.7], y: [0.05, 0.06], z: [2.7, 7.8]}
+      - {colour: shade, x: [9.32, 12.87], y: [0.05, 0.06], z: [2.7, 7.8]}
+      - {colour: shelves, x: [0, 13.02], y: [0.1, 0.9], z: [3.9, 4.0]}
+      - {colour: shelves, x: [0, 13.02], y: [0.1, 0.9], z: [5.2, 5.3]}
+      - {colour: shelves, x: [0, 13.02], y: [0.1, 0.9], z: [6.5, 6.6]}
+      - {colour: shelves, x: [0, 13.02], y: [0.1, 0.9], z: [0, 2.6]}
+      - {colour: chimney, x: [3.84, 9.18], y: [0.1, 1.0], z: [0, 8]}
+      - {colour: chimney, x: [3.84, 9.18], y: [1.0, 2.2], z: [0, 0.5]}
+      - {colour: firebox, x: [5.01, 8.01], y: [1.0, 1.01], z: [1.0, 3.0]}
+  - name: shelves-left
+    op: inpaint
+    feather: 4
+    where: fills the recess left of the chimney breast, 3 ft 10 in wide, floor to ceiling, seen nearly straight on
+    boxes: [{x: [0, 3.84], y: [0, 0.9], z: [0, 8]}]
+  - name: shelves-right
+    op: inpaint
+    feather: 4
+    where: fills the recess right of the chimney breast, 3 ft 10 in wide, floor to ceiling, seen nearly straight on
+    boxes: [{x: [9.18, 13.02], y: [0, 0.9], z: [0, 8]}]
+  - name: chimney
+    op: inpaint
+    feather: 4
+    where: centre of the far wall, 5 ft 4 in wide, covering the whole region from floor to ceiling, seen nearly straight on
+    boxes: [{x: [3.84, 9.18], y: [0, 1.0], z: [0, 8]}, {x: [3.84, 9.18], y: [0, 2.2], z: [0, 0.5]}]
+  - name: art
+    op: inpaint
+    optional: true
+    where: hanging flat on the chimney breast, centred above the firebox
+    boxes: [{x: [5.2, 7.8], y: [1.0, 1.1], z: [4.1, 7.0]}]
+  - name: curtains
+    op: inpaint
+    where: one panel at each end of the big window on the left wall, hanging straight to just above the floor
+    objects: [left curtain panel, right curtain panel]
+  - name: rug
+    op: inpaint
+    where: flat on the maple floor in the middle of the room, running toward the fireplace, seen from standing height
+    boxes: [{x: [2, 11], y: [4.5, 14.5], z: [0, 0.05]}]
+  - name: corner
+    op: inpaint
+    where: far left corner of the room, between the window and the fireplace wall
+    boxes: [{x: [0.4, 2.0], y: [2.6, 4.2], z: [0, 5.6]}]
+  - name: sofa
+    op: inpaint
+    where: along the left wall under the window, back to the window, seat facing right, seen from its near arm end in three-quarter view
+    boxes: [{x: [0.5, 3.6], y: [6, 13], z: [0, 2.8]}]
+  - name: table
+    op: inpaint
+    where: centre of the rug, seen from slightly above
+    boxes: [{x: [5, 7.6], y: [7.8, 11.4], z: [0, 1.4]}]
+  - name: seating
+    op: inpaint
+    where: right side of the room, one behind the other in depth, facing left toward the sofa, seen from the side and slightly behind, the nearer one cut by the right edge of the photo
+    boxes: [{x: [9.2, 11.9], y: [8.2, 10.8], z: [0, 2.8]}, {x: [9.2, 11.9], y: [11.4, 14], z: [0, 2.8]}]
+  - name: styling
+    op: inpaint
+    where: standing on top of the coffee table in the centre of the room, not on a shelf
+    boxes: [{x: [5.3, 7.3], y: [8.4, 10.8], z: [1.25, 2.3]}]
+
+firebox: black-framed gas insert, 36 in wide by 24 in tall, centred, bottom edge about 12 in above the floor
+fireplace: floor-to-ceiling chimney breast 5 ft 4 in wide, centred on the 13 ft wall, projecting about 12 in
+
+styles:
+  warm-midcentury:
+    title: Warm mid-century
+    inspiration: [preferred_fireplace_9.jpg, preferred_fireplace_7.jpg]
+    palette: [cream, walnut brown, olive green, warm white, rust accents]
+    lighting: soft winter daylight from the window at left, low fire glow
+    blockout: {chimney: [232, 222, 202], shelves: [112, 72, 44], shade: [70, 44, 28], firebox: [18, 17, 17]}
+    pieces:
+      shelves-left: built-in walnut cabinet, two closed flat doors below and three open walnut shelves above with a few books, matte ceramics and a trailing plant
+      shelves-right: built-in walnut cabinet, two closed flat doors below and three open walnut shelves above with stacked books, a round white lamp and a small plant
+      chimney: chimney breast entirely in slim stacked cream brick with a low cream brick hearth and no mantel
+      art: one large framed abstract print, simple half circles in olive, cream and black, thin walnut frame
+      curtains: full-length plain warm-white linen curtain panels on the existing brass rod
+      rug: 9 by 10 ft chunky woven natural jute and wool rug, oatmeal, subtle texture
+      sofa: 84 in wide olive green mid-century sofa, tufted seat, slim arms, walnut base, one rust and one patterned cream cushion
+      table: 42 in walnut coffee table with rounded triangular top and tapered legs, nothing on it
+      seating: two matching mid-century lounge chairs, walnut frames, cream cushions, facing the sofa
+      corner: slim brass floor lamp with a cream shade beside a snake plant in a terracotta pot
+      styling: small ceramic vase of leafy green stems, two stacked books and a low walnut bowl
+  navy-leather:
+    title: Navy tile and leather
+    inspiration: [preferred_fireplace_1.jpg]
+    palette: [deep navy, cognac leather, warm white, dark walnut, sage]
+    lighting: soft winter daylight from the window at left, low fire glow
+    blockout: {chimney: [44, 58, 82], shelves: [226, 220, 208], shade: [205, 198, 186], firebox: [18, 17, 17]}
+    pieces:
+      shelves-left: warm white wall with four dark walnut floating shelves holding dark ceramics and a few books, low white stone ledge at the base
+      shelves-right: warm white wall with four dark walnut floating shelves holding books, small framed art and a dark vase, low white stone ledge at the base
+      chimney: chimney breast entirely in stacked matte navy handmade tile, white stone hearth ledge, no mantel
+      curtains: full-length plain ivory linen curtain panels on the existing brass rod
+      rug: 9 by 10 ft low-pile faded vintage rug in muted tan and rust
+      sofa: 84 in wide pale sage green sofa with clean lines and two brown and cream checked cushions
+      table: 40 in round dark walnut drum coffee table with fluted sides, nothing on it
+      seating: two tufted cognac leather lounge chairs with walnut legs, facing the sofa
+      corner: black iron floor lamp with a white shade beside a leafy plant in a white pot
+      styling: dark ceramic vase of burgundy branches and a small black stone dish
+  soft-curves:
+    title: Soft curves
+    inspiration: [preferred_fireplace_3.jpg]
+    palette: [caramel tan, olive velvet, travertine, sand, burgundy accents]
+    lighting: warm winter daylight from the window at left, low fire glow
+    blockout: {chimney: [178, 138, 92], shelves: [208, 188, 158], shade: [190, 168, 138], firebox: [18, 17, 17]}
+    pieces:
+      shelves-left: textured sand coloured wall with two dark wood floating shelves holding books and a trailing plant, a tiled bench at the base
+      shelves-right: textured sand coloured wall with two dark wood floating shelves holding books and a framed portrait, a tiled bench at the base
+      chimney: chimney breast with softly rounded vertical corners entirely in stacked caramel tan glazed tile, tiled bench hearth, no mantel
+      curtains: full-length sheer sand linen curtain panels on the existing brass rod
+      rug: 9 by 10 ft cream wool rug with a scalloped rust-brown border
+      sofa: 84 in wide low modular olive green velvet sofa with rounded corners
+      table: 46 in rectangular travertine coffee table with rounded edges, nothing on it
+      seating: one low modular olive green velvet loveseat with rounded corners, facing the sofa
+      corner: tall amber ceramic vase with dried branches beside a small round wood stool
+      styling: one large art book and a small burgundy bowl
+  calm-limestone:
+    title: Calm limestone
+    inspiration: [preferred_fireplace_4.avif, preferred_fireplace_10.jpg]
+    palette: [oatmeal, pale limestone, walnut, black, moss green]
+    lighting: soft even winter daylight from the window at left, low fire glow
+    blockout: {chimney: [214, 208, 196], shelves: [104, 68, 44], shade: [66, 42, 28], firebox: [18, 17, 17]}
+    pieces:
+      shelves-left: built-in walnut shelving, closed drawers below and open shelves above, sparsely styled with white and black ceramics
+      shelves-right: built-in walnut shelving, closed drawers below and open shelves above, sparsely styled with a white vase, books and a black bowl
+      chimney: chimney breast with a smooth pale limestone surround to 5 ft and vertical walnut slats above to the ceiling, low limestone hearth
+      curtains: full-length sheer off-white curtain panels on the existing brass rod
+      rug: 9 by 10 ft plain moss green wool rug with a soft sheen
+      sofa: 84 in wide oatmeal boucle sofa with clean lines, one moss and one blush cushion
+      table: 40 in round black marble drum coffee table, nothing on it
+      seating: two curved cream upholstered lounge chairs, facing the sofa
+      corner: slim black arc floor lamp with a white dome shade
+      styling: two white ceramic vases with dried flowers and a small black bowl
+  terracotta-oak:
+    title: Terracotta and oak
+    inspiration: [preferred_fireplace_6.jpg]
+    palette: [terracotta, white plaster, natural oak, linen, black]
+    lighting: bright soft winter daylight from the window at left, low fire glow
+    blockout: {chimney: [232, 228, 220], shelves: [190, 152, 106], shade: [222, 216, 206], firebox: [18, 17, 17]}
+    pieces:
+      shelves-left: natural oak low cabinet with two open oak shelves above on a white wall, a few books and stoneware
+      shelves-right: natural oak low cabinet with two open oak shelves above on a white wall, a woven basket and white ceramics
+      chimney: chimney breast with a stacked terracotta tile surround to 4 ft 6 in, thick natural oak mantel with two small vases, smooth white plaster above to the ceiling, pale stone hearth
+      curtains: full-length plain white linen curtain panels on the existing brass rod
+      rug: 9 by 10 ft ivory wool rug with faint geometric pattern in pale rose
+      sofa: 84 in wide natural linen slipcovered sofa with two terracotta cushions
+      table: 48 in rectangular chunky natural oak coffee table, nothing on it
+      seating: two woven rattan lounge chairs with dark wood frames and linen seat cushions, facing the sofa
+      corner: fiddle leaf fig in a woven basket
+      styling: stoneware vase with olive branches, one book and a small brass candle holder

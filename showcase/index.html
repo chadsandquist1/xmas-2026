@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>One Room, Two Ways</title>
+  <meta name="description" content="Compare one real living room with AI-generated redesigns.">
+  <link rel="preload" href="fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23d8ccb0' d='M3 3h13v26H3z'/><path fill='%236f7038' d='M16 3h13v26H16z'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>One Room, Two Ways</h1>
+    <nav aria-label="Styles"></nav>
+  </header>
+  <p class="soon" hidden>The first design is being finished. Check back soon.</p>
+  <main hidden>
+    <figure class="stage" data-view="compare">
+      <img class="after" alt="" width="2048" height="1536">
+      <img class="before" alt="The living room as it is today" width="2048" height="1536">
+      <span class="tag tag-before" aria-hidden="true">Today</span>
+      <span class="tag tag-after" aria-hidden="true">Redesigned</span>
+      <span class="handle" aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Slide between today's room and the redesign">
+      <p class="missing" hidden>This photo did not load. Refresh the page to try again.</p>
+    </figure>
+    <section class="info" aria-live="polite">
+      <div>
+        <h2></h2>
+        <p class="text"></p>
+      </div>
+      <div class="controls">
+        <div class="views" role="group" aria-label="Photo view">
+          <button type="button" data-view="compare" aria-pressed="true">Compare</button>
+          <button type="button" data-view="before" aria-pressed="false">Today</button>
+          <button type="button" data-view="after" aria-pressed="false">Redesigned</button>
+        </div>
+        <button type="button" class="open">See both in full</button>
+      </div>
+    </section>
+  </main>
+  <dialog aria-label="Both photos in full">
+    <button type="button" class="close">Close</button>
+    <figure><img class="full-before" alt="The living room as it is today"><figcaption>Today</figcaption></figure>
+    <figure><img class="full-after" alt=""><figcaption></figcaption></figure>
+  </dialog>
+  <footer>AI-generated designs made with Claude and Stability AI on Amazon Bedrock.</footer>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

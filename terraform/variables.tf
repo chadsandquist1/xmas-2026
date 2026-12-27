@@ -20,3 +20,14 @@ variable "site_path" {
     error_message = "site_path must be a single lowercase segment without slashes."
   }
 }
+
+variable "showcase_path" {
+  description = "Path segment the living-room showcase is served under, without slashes."
+  type        = string
+  default     = "living-room"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+$", var.showcase_path))
+    error_message = "showcase_path must be a single lowercase segment without slashes."
+  }
+}

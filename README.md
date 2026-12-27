@@ -18,6 +18,8 @@ site/        the website: plain HTML, CSS and JavaScript modules
   js/labyrinth.js   the stone labyrinth (a true single path)
   js/trees.js, lights.js, materials.js, audio.js, main.js
   vendor/           three.js r188, bundled and minified
+showcase/    the living-room before/after page, served at /living-room/ (photos are uploaded separately, never committed)
+living_room/ the Bedrock tool that makes those photos; see living_room/CLAUDE.md
 terraform/   private S3 bucket + CloudFront distribution (state in s3://bramble-dash-tfstate-741448928264/xmas-2026/)
 bootstrap/   one-time IAM role so GitHub Actions can deploy without AWS keys
 ```

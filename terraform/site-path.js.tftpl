@@ -1,19 +1,23 @@
+var sites = ${sites};
+
+function redirect(to) {
+  return {
+    statusCode: 302,
+    statusDescription: 'Found',
+    headers: {
+      location: { value: to },
+      'cache-control': { value: 'no-cache' }
+    }
+  };
+}
+
 function handler(event) {
   var request = event.request;
-  var home = '/${site_path}/';
+  var uri = request.uri;
 
-  // The bare domain, and the path without its trailing slash (relative links need the slash).
-  if (request.uri === '/' || request.uri === '/index.html' || request.uri === '/${site_path}') {
-    return {
-      statusCode: 302,
-      statusDescription: 'Found',
-      headers: {
-        location: { value: home },
-        'cache-control': { value: 'no-cache' }
-      }
-    };
-  }
-
-  if (request.uri === home) request.uri = home + 'index.html';
+  if (uri === '/' || uri === '/index.html') return redirect('${home}');
+  // Relative links need the trailing slash.
+  if (sites.indexOf(uri) !== -1) return redirect(uri + '/');
+  if (uri.slice(-1) === '/' && sites.indexOf(uri.slice(0, -1)) !== -1) request.uri = uri + 'index.html';
   return request;
 }

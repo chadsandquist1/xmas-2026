@@ -15,6 +15,10 @@ locals {
   }
 
   site_files = fileset(local.site_dir, "**")
+
+  # The living-room showcase. Its photos are uploaded by showcase/publish-images.sh, not by Terraform.
+  showcase_dir   = "${path.module}/../showcase"
+  showcase_files = toset([for f in fileset(local.showcase_dir, "**") : f if !startswith(f, "images/") && !endswith(f, ".sh") && !endswith(f, ".DS_Store")])
 }
 
 resource "random_id" "suffix" {
@@ -64,6 +68,17 @@ resource "aws_s3_object" "site" {
   }
 }
 
+resource "aws_s3_object" "showcase" {
+  for_each = local.showcase_files
+
+  bucket        = aws_s3_bucket.site.id
+  key           = "${var.showcase_path}/${each.value}"
+  source        = "${local.showcase_dir}/${each.value}"
+  etag          = filemd5("${local.showcase_dir}/${each.value}")
+  content_type  = lookup(local.content_types, lower(element(split(".", each.value), length(split(".", each.value)) - 1)), "application/octet-stream")
+  cache_control = "no-cache"
+}
+
 # ---------- CloudFront (HTTPS) ----------
 
 resource "aws_cloudfront_origin_access_control" "site" {
@@ -80,14 +95,17 @@ data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
 
-# The site lives under /<site_path>/. S3 has no directory indexes, so this serves index.html there,
-# and sends the bare domain (the original address) to the new one.
+# Each site lives under its own path. S3 has no directory indexes, so this serves index.html there,
+# and sends the bare domain (the original address) to /<site_path>/.
 resource "aws_cloudfront_function" "site_path" {
   name    = "${aws_s3_bucket.site.bucket}-site-path"
   runtime = "cloudfront-js-2.0"
-  comment = "Serve the site under /${var.site_path}/"
+  comment = "Serve /${var.site_path}/ and /${var.showcase_path}/"
   publish = true
-  code    = templatefile("${path.module}/site-path.js.tftpl", { site_path = var.site_path })
+  code = templatefile("${path.module}/site-path.js.tftpl", {
+    home  = "/${var.site_path}/"
+    sites = jsonencode(["/${var.site_path}", "/${var.showcase_path}"])
+  })
 }
 
 resource "aws_cloudfront_distribution" "site" {
@@ -97,7 +115,7 @@ resource "aws_cloudfront_distribution" "site" {
   price_class     = "PriceClass_100"
 
   # Upload files before pointing the distribution at them.
-  depends_on = [aws_s3_object.site]
+  depends_on = [aws_s3_object.site, aws_s3_object.showcase]
 
   origin {
     domain_name              = aws_s3_bucket.site.bucket_regional_domain_name

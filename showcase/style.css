@@ -1,0 +1,68 @@
+@font-face { font-family: Marcellus; src: url(fonts/marcellus.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Hanken; font-weight: 400 600; src: url(fonts/hanken.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  --plaster: #e8e6e1;
+  --ink: #2a2723;
+  --soft: #625d55;
+  --accent: #6f7038;
+  --gutter: clamp(1rem, 3.5vw, 3.5rem);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--plaster); color: var(--ink); font: 400 1.0625rem/1.55 Hanken, system-ui, sans-serif; }
+h1, h2 { font-family: Marcellus, Georgia, serif; font-weight: 400; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 5.4vw, 5rem); line-height: 1; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.6rem, 2.6vw, 2.4rem); line-height: 1.15; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 3rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem) var(--gutter) clamp(1rem, 2vw, 1.75rem); }
+
+/* Each style is a strip of paint chips cut from its own palette. */
+nav { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
+.chip { padding: 0; text-align: left; color: var(--soft); }
+.chip span { display: flex; width: 9.5rem; height: 2.5rem; transition: height .25s ease; }
+.chip i { flex: 1; }
+.chip[aria-current] { color: var(--ink); }
+.chip[aria-current] span { height: 3.5rem; }
+.chip b { display: block; padding-top: .4rem; font-weight: 500; font-size: .95rem; }
+
+.stage { position: relative; overflow: hidden; margin: 0 auto; background: #cfccc5; --cut: 50%;
+  aspect-ratio: 4 / 3; width: min(100%, calc((100svh - 5rem) * 4 / 3)); touch-action: pan-y; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.before { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.stage[data-view=before] .before { clip-path: none; }
+.stage[data-view=after] .before { visibility: hidden; }
+.stage input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.handle { position: absolute; inset: 0 auto 0 var(--cut); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+.handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 1.5rem; height: 4.25rem; translate: -50% -50%;
+  background: linear-gradient(90deg, #d8ccb0 50%, var(--accent) 50%); border: 2px solid #fff; }
+.stage:has(input:focus-visible) .handle::after { outline: 3px solid var(--ink); outline-offset: 3px; }
+.tag { position: absolute; bottom: 1rem; padding: .25rem .7rem; background: var(--plaster); font-weight: 500; font-size: .95rem; pointer-events: none; }
+.tag-before { left: 1rem; }
+.tag-after { right: 1rem; }
+.stage:not([data-view=compare]) :is(.handle, input) { display: none; }
+.stage[data-view=before] .tag-after, .stage[data-view=after] .tag-before { display: none; }
+.missing { position: absolute; inset: auto 1rem 50%; text-align: center; }
+
+.info { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem 4rem; padding: clamp(1.5rem, 3vw, 2.75rem) var(--gutter); }
+.info > div:first-child { flex: 1 1 22rem; }
+.text { max-width: 58ch; margin-top: .6rem; color: var(--soft); }
+.controls { display: flex; flex-wrap: wrap; align-items: start; gap: .75rem 1.25rem; }
+.views { display: flex; background: #d9d6cf; }
+.views button, .open, .close { padding: .65rem 1.1rem; font-weight: 500; }
+.views [aria-pressed=true] { background: var(--ink); color: #fff; }
+.open, .close { background: var(--accent); color: #fff; }
+
+dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border: 0; padding: 4.5rem var(--gutter) 2rem; background: var(--plaster); color: inherit; }
+dialog[open] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: 1.5rem; align-content: center; overflow: auto; }
+dialog img { width: 100%; height: auto; display: block; }
+dialog figcaption { padding-top: .5rem; font-weight: 500; }
+.close { position: fixed; top: 1rem; right: var(--gutter); }
+footer { padding: 0 var(--gutter) 2.5rem; color: var(--soft); font-size: .95rem; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.soon { padding: 2rem var(--gutter) 6rem; font-size: 1.25rem; }
